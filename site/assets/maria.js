@@ -27,6 +27,7 @@
     if (!persona) return ROOT + "login.html";
     var map = {
       bills: APP + "bills.html",
+      account: APP + "account.html",
       mortgage: APP + "mortgage.html",
       card: APP + "cards.html",
       deposit: APP + "deposits.html",
@@ -77,6 +78,7 @@
   var RULES = [
     ["autopay", ["autopay", "auto-pay", "auto pay", "direct debit"]],
     ["handoff", ["agent", "human", "customer care", "complaint", "call me", "talk to"]],
+    ["consent", ["consent", "marketing preferences", "privacy", "opt in", "opt out"]],
     ["transfers", ["transfer", "transfers", "sent money", "last transfer", "my last payment"]],
     ["bills", ["bill", "electricity", "utility", "insurance premium", "pay my"]],
     ["spending", ["spending", "spend", "summary", "expenses", "where did"]],
@@ -148,6 +150,12 @@
       if (logouts > 0) {
         hello = "Welcome back, " + name + "! 👋 I'm Maria, your Sample Bank assistant.";
         src.push(SESS + ".logouts_30d = " + Math.round(logouts));
+      }
+      var C360 = "sample_bank_customer_360_app_behaviour";
+      var sess30 = num(C360, "sessions_30d"), sessPrev = num(C360, "sessions_prev_30d");
+      if (sess30 > 0) {
+        hello += " You've been in the app " + Math.round(sess30) + " times this month" + (sessPrev > 0 ? " (" + Math.round(sessPrev) + " last month)." : ".");
+        src.push(C360 + ".sessions_30d = " + Math.round(sess30));
       }
       var rating = num(CTX, "last_rating");
       if (rating > 0 && rating <= 3) {
@@ -258,6 +266,23 @@
       return reply("Picked for you, " + name + ":\n" + picks.slice(0, 3).join("\n"), { card: card, chips: ["My spending", "Talk to an agent"], sources: src });
     }
 
+    function consent() {
+      var CONS = "marketing_consent";
+      if (!loaded) return reply("I can show your marketing preferences once you're logged in to the demo.", { chips: ["My spending"] });
+      var status = str(CONS, "status");
+      var channel = str(CONS, "channel");
+      if (!status) {
+        return reply("You haven't given marketing consent yet, so I won't send you offers. You can opt in any time from your profile.", {
+          card: { title: "Marketing preferences", subtitle: "Opt in or out, any time", cta: "Review", action: { type: "route", key: "account" } },
+          sources: [CONS + ".status = (none recorded)"]
+        });
+      }
+      var on = status.toLowerCase().indexOf("grant") !== -1 || status.toLowerCase().indexOf("opt_in") !== -1 || status.toLowerCase() === "yes";
+      return reply(on ? "You've opted in to marketing" + (channel ? " by " + channel : "") + ". You can change this any time." : "You've opted out of marketing. I won't send you offers.", {
+        sources: [CONS + ".status = " + status, channel ? CONS + ".channel = " + channel : CONS + ".channel = (none)"]
+      });
+    }
+
     function transfers() {
       if (!loaded) return reply("I can show your transfers once you're logged in to the demo.", { chips: ["My spending", "My bills"] });
       var n = num(CTX, "transfers_30d"), amt = num(CTX, "transfer_amount_30d");
@@ -349,6 +374,7 @@
           case "greeting": return greeting();
           case "spending": return spending();
           case "transfers": return transfers();
+          case "consent": return consent();
           case "bills": case "autopay": return bills();
           case "recommend": return recommend();
           case "priority": return priority();
