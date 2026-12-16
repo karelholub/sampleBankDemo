@@ -26,12 +26,10 @@
     var persona = SBWeb && SBWeb.currentPersona();
     if (!persona) return ROOT + "login.html";
     var map = {
-      bills: APP + "transfer.html",
+      bills: APP + "bills.html",
       mortgage: APP + "mortgage.html",
       card: APP + "cards.html",
       deposit: APP + "deposits.html",
-      deposit: APP + "offers.html#deposit",
-      card: APP + "offers.html#card",
       priority: APP + "offers.html#priority",
       qr: APP + "offers.html#qr"
     };
