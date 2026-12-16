@@ -56,7 +56,8 @@
 
   function loadProfile() {
     if (!SBWeb || !SBWeb.currentPersona()) return Promise.resolve(null);
-    return waitForUserId(5000).then(function (id) {
+    // The Web SDK may set its identity cookie a few seconds after the page loads, so wait for it.
+    return waitForUserId(10000).then(function (id) {
       if (!id) return null;
       var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
       var timer = controller ? setTimeout(function () { controller.abort(); }, 5000) : null;
@@ -507,7 +508,14 @@
     build();
   }
 
-  window.SBMaria = { open: open, close: close, send: send, intentFor: intentFor, routeUrl: routeUrl };
+  // One profile lookup per page, shared with the services pages (null when not available).
+  var profilePromise = null;
+  function profile() {
+    if (!profilePromise) profilePromise = loadProfile();
+    return profilePromise;
+  }
+
+  window.SBMaria = { open: open, close: close, send: send, intentFor: intentFor, routeUrl: routeUrl, profile: profile };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

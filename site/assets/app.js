@@ -127,12 +127,69 @@
     }).join("");
   }
 
+  // ---- Personal ranking from the Maria assistant-context profile ----
+  function attr(p, a, d) {
+    var arr = p.attrs[a];
+    if (!arr || !arr[0]) return undefined;
+    var v = arr[0][d];
+    return Array.isArray(v) ? v[0] : v;
+  }
+  function num(p, a, d) {
+    var n = parseFloat(attr(p, a, d));
+    return isNaN(n) ? 0 : n;
+  }
+
+  function rankOffers(p) {
+    var PERS = "sample_bank_app_personalisation", CTX = "sample_bank_assistant_context";
+    var seg = attr(p, PERS, "segment");
+    var first = [];
+    if (num(p, PERS, "last_simulation_amount") > 0) first.push("mortgage");
+    if (num(p, CTX, "deposit_views") > 0 && num(p, CTX, "deposit_opened") === 0) first.push("deposit");
+    if (num(p, CTX, "cc_views") > 0) first.push("card");
+    if (num(p, CTX, "qr_payments_30d") > 0) first.push("qr");
+    if (seg === "Gold" || persona.balance >= 250000) first.push("priority");
+    var rest = SB.OFFERS.map(function (o) { return o.id; }).filter(function (id) { return first.indexOf(id) === -1; });
+    return first.concat(rest).map(function (id) {
+      return SB.OFFERS.filter(function (o) { return o.id === id; })[0];
+    });
+  }
+
+  function personalise(p) {
+    var PERS = "sample_bank_app_personalisation", CTX = "sample_bank_assistant_context";
+    var notes = [];
+    var rating = num(p, CTX, "last_rating");
+    if (rating > 0 && rating <= 3) {
+      notes.push('<div class="card" style="margin-bottom:16px;border:1px solid #C9D6F5;"><div class="section-title" style="margin-bottom:6px;"><h3>We are sorry about your last transfer</h3></div>' +
+        '<p class="muted" style="margin:0 0 12px;">You rated it ' + Math.round(rating) + '/5. Maria can connect you with Customer Care, with a summary ready.</p>' +
+        '<button class="btn btn-secondary" type="button" data-open-maria="1">Talk to Maria</button></div>');
+    }
+    var sim = num(p, PERS, "last_simulation_amount");
+    if (sim > 0) {
+      var inst = num(p, PERS, "last_simulation_installment");
+      notes.push('<div class="card" style="margin-bottom:16px;"><div class="section-title" style="margin-bottom:6px;"><h3>Continue your home loan</h3></div>' +
+        '<p class="muted" style="margin:0 0 12px;">You calculated ' + SB.fmt(inst) + ' a month on a ' + SB.fmt(sim) + ' loan. Your calculation is saved.</p>' +
+        '<a class="btn btn-primary" href="mortgage.html">Continue</a></div>');
+    }
+    if (notes.length) {
+      var top = document.getElementById("personal-notes");
+      if (top) top.innerHTML = notes.join("");
+    }
+    var box = document.getElementById("for-you-offers");
+    if (box) {
+      box.innerHTML = rankOffers(p).slice(0, 2).map(offerCard).join("");
+      bindOffers(document.getElementById("main"));
+    }
+    var open = document.querySelector("[data-open-maria]");
+    if (open) open.addEventListener("click", function () { if (window.SBMaria) SBMaria.open(); });
+  }
+
   function renderHome(main) {
     var offers = SB.OFFERS.slice(0, 2).map(offerCard).join("");
     var recent = allTransactions().slice(0, 4);
     main.innerHTML =
       '<div class="app-grid">' +
         '<div class="app-stack">' +
+          '<div id="personal-notes"></div>' +
           accountCard() +
           '<div class="quick-actions card" style="padding:18px 12px;">' +
             quick("transfer", "Transfer", "transfer.html") +
@@ -146,11 +203,15 @@
           '</section>' +
         '</div>' +
         '<div class="app-stack">' +
-          '<section class="card"><div class="section-title"><h3>For you</h3><a href="offers.html">See all</a></div>' + offers + '</section>' +
+          '<section class="card"><div class="section-title"><h3>For you</h3><a href="offers.html">See all</a></div><div id="for-you-offers">' + offers + '</div></section>' +
         '</div>' +
       '</div>';
     bindBalanceToggle();
     bindOffers(main);
+    // maria.js loads after this script, so ask for the profile once every script has loaded.
+    window.addEventListener("load", function () {
+      if (window.SBMaria && SBMaria.profile) SBMaria.profile().then(function (p) { if (p) personalise(p); });
+    });
     main.querySelectorAll(".quick[data-toast]").forEach(function (q) {
       q.addEventListener("click", function (e) { e.preventDefault(); toast(q.getAttribute("data-toast")); });
     });
