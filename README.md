@@ -43,3 +43,9 @@ Then open http://localhost:8080.
 4. Deploy. The presentation site is at the root, and the services site is at `/app/home.html`.
 
 The demo logins are fictional. The site does not collect real personal data.
+
+## Maria on the web
+
+`site/assets/maria.js` is the web version of Maria, with the same rules and answers as the mobile app. Logged-in visitors get personal answers from the Maria assistant-context profile, found with the Web SDK `mpt_user_id_js` cookie as `user_id`. Anonymous visitors get general answers and no profile lookup.
+
+The profile lookup needs the `user_id` identifier on the "Sample Bank · Maria Assistant" Profile API endpoint in Pipes. Until that change is approved, Maria answers generally and says so.

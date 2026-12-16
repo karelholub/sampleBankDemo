@@ -82,16 +82,6 @@
     }).join("") + '</div>';
     document.body.appendChild(bar);
 
-    var maria = document.createElement("button");
-    maria.className = "maria";
-    maria.type = "button";
-    maria.innerHTML = '<span class="maria-dot">' + ICON.sparkle + '</span>Ask Maria';
-    maria.addEventListener("click", function () {
-      SBWeb.track("assistant_opened", { entry: "web_button", page: page });
-      toast("Maria is available in the Sample Bank mobile app demo.");
-    });
-    document.body.appendChild(maria);
-
     var t = document.createElement("div");
     t.className = "toast";
     t.id = "toast";
