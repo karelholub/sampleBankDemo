@@ -143,6 +143,12 @@
       }
       var src = [PERS + ".first_name = " + name];
       if (seg) src.push("segment = " + seg);
+      var SESS = "sample_bank_session_activity";
+      var logouts = num(SESS, "logouts_30d");
+      if (logouts > 0) {
+        hello = "Welcome back, " + name + "! 👋 I'm Maria, your Sample Bank assistant.";
+        src.push(SESS + ".logouts_30d = " + Math.round(logouts));
+      }
       var rating = num(CTX, "last_rating");
       if (rating > 0 && rating <= 3) {
         var to = str(CTX, "last_transfer_name");
