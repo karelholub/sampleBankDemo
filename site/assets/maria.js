@@ -77,6 +77,7 @@
   var RULES = [
     ["autopay", ["autopay", "auto-pay", "auto pay", "direct debit"]],
     ["handoff", ["agent", "human", "customer care", "complaint", "call me", "talk to"]],
+    ["transfers", ["transfer", "transfers", "sent money", "last transfer", "my last payment"]],
     ["bills", ["bill", "electricity", "utility", "insurance premium", "pay my"]],
     ["spending", ["spending", "spend", "summary", "expenses", "where did"]],
     ["mortgage", ["mortgage", "home loan", "house", "property"]],
@@ -241,6 +242,21 @@
       return reply("Picked for you, " + name + ":\n" + picks.slice(0, 3).join("\n"), { card: card, chips: ["My spending", "Talk to an agent"], sources: src });
     }
 
+    function transfers() {
+      if (!loaded) return reply("I can show your transfers once you're logged in to the demo.", { chips: ["My spending", "My bills"] });
+      var n = num(CTX, "transfers_30d"), amt = num(CTX, "transfer_amount_30d");
+      if (!n) return reply("You have no transfers in the last 30 days.", { chips: ["Send money", "My spending"] });
+      var last = "";
+      if (num(CTX, "last_transfer_amount") > 0) {
+        last = " Your last one was " + money(num(CTX, "last_transfer_amount")) + " to " + (str(CTX, "last_transfer_name") || "a saved payee") +
+          (str(CTX, "last_transfer_bank") ? " at " + str(CTX, "last_transfer_bank") : "") + ".";
+      }
+      return reply("You made " + Math.round(n) + " transfer" + (n === 1 ? "" : "s") + " in the last 30 days, worth " + money(amt) + "." + last, {
+        chips: ["My spending", "Talk to an agent"],
+        sources: [CTX + ".transfers_30d = " + Math.round(n), CTX + ".last_transfer_name = " + (str(CTX, "last_transfer_name") || "none")]
+      });
+    }
+
     function priority() {
       if (!loaded || !priorityCandidate) {
         return reply("Priority Banking is for customers with balances from $250,000: your own relationship manager, free transfers and lounge access.", { sources: ["segment / balance check = no"] });
@@ -316,6 +332,7 @@
         switch (intent) {
           case "greeting": return greeting();
           case "spending": return spending();
+          case "transfers": return transfers();
           case "bills": case "autopay": return bills();
           case "recommend": return recommend();
           case "priority": return priority();
