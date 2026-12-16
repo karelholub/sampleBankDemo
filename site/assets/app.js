@@ -1,0 +1,282 @@
+/* Post-login services site for Sample Bank.
+ * Every page calls init(): it needs a logged-in demo customer, draws the shell, and runs the page renderer named in <body data-page>. */
+(function () {
+  "use strict";
+
+  var persona = window.SBWeb && SBWeb.currentPersona();
+  if (!persona) {
+    location.replace("../login.html");
+    return;
+  }
+
+  var ICON = SB.ICON;
+  var page = document.body.getAttribute("data-page");
+  var now = Date.now();
+
+  // ---- helpers ----
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function balanceKey() { return "sb_web_balance_" + persona.id; }
+  function txKey() { return "sb_web_tx_" + persona.id; }
+  function hideKey() { return "sb_web_hide_balance"; }
+
+  function getBalance() {
+    var v = window.localStorage.getItem(balanceKey());
+    return v === null ? persona.balance : parseFloat(v);
+  }
+  function setBalance(v) { window.localStorage.setItem(balanceKey(), String(Math.round(v * 100) / 100)); }
+  function getCustomTx() {
+    try { return JSON.parse(window.localStorage.getItem(txKey()) || "[]"); } catch (e) { return []; }
+  }
+  function allTransactions() {
+    var seeds = (SB.SEED_TX[persona.first] || []).map(function (t) {
+      return { title: t.title, sub: t.sub, amount: t.amount, when: now - t.hours * 3600 * 1000, icon: t.icon };
+    });
+    return getCustomTx().concat(seeds).sort(function (a, b) { return b.when - a.when; });
+  }
+  function relTime(when) {
+    var h = Math.round((now - when) / 3600000);
+    if (h < 1) return "Just now";
+    if (h < 24) return h + " h ago";
+    return Math.round(h / 24) + " d ago";
+  }
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.style.display = "none"; }, 3200);
+  }
+  function hidden() { return window.localStorage.getItem(hideKey()) === "1"; }
+
+  // ---- shell ----
+  var tabs = [
+    { id: "home", label: "Home", href: "home.html", icon: "home" },
+    { id: "transfer", label: "Transfer", href: "transfer.html", icon: "transfer" },
+    { id: "offers", label: "Offers", href: "offers.html", icon: "tag" },
+    { id: "account", label: "Profile", href: "account.html", icon: "person" }
+  ];
+
+  function drawShell() {
+    var top = document.getElementById("top");
+    top.className = "app-top";
+    top.innerHTML =
+      '<div class="app-top-inner">' +
+        '<div class="app-bar">' +
+          '<a class="logo logo--light" href="home.html"><span class="logo-mark">' + ICON.logo + '</span>Sample Bank</a>' +
+          '<span class="spacer"></span>' +
+          '<a class="avatar-chip" href="account.html" aria-label="Profile">' + esc(persona.initials) + '</a>' +
+        '</div>' +
+        '<p class="greeting">' + greeting() + ',</p>' +
+        '<p class="greeting-name">' + esc(persona.full) + '</p>' +
+      '</div>';
+
+    var bar = document.createElement("nav");
+    bar.className = "tabbar";
+    bar.setAttribute("aria-label", "Sections");
+    bar.innerHTML = '<div class="tabbar-inner">' + tabs.map(function (t) {
+      return '<a class="tab' + (t.id === page ? ' is-active' : '') + '" href="' + t.href + '">' + ICON[t.icon] + esc(t.label) + '</a>';
+    }).join("") + '</div>';
+    document.body.appendChild(bar);
+
+    var maria = document.createElement("button");
+    maria.className = "maria";
+    maria.type = "button";
+    maria.innerHTML = '<span class="maria-dot">' + ICON.sparkle + '</span>Ask Maria';
+    maria.addEventListener("click", function () {
+      SBWeb.track("assistant_opened", { entry: "web_button", page: page });
+      toast("Maria is available in the Sample Bank mobile app demo.");
+    });
+    document.body.appendChild(maria);
+
+    var t = document.createElement("div");
+    t.className = "toast";
+    t.id = "toast";
+    t.setAttribute("role", "status");
+    document.body.appendChild(t);
+  }
+
+  function greeting() {
+    var h = new Date().getHours();
+    return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  }
+
+  // ---- pages ----
+  function accountCard() {
+    var shown = hidden() ? "••••••" : SB.fmt(getBalance());
+    return '<section class="card card--header account-card" style="margin-bottom:20px;">' +
+      '<div class="acct-top"><span class="acct-label">Standard Savings</span>' +
+      '<button class="hide-balance" id="toggle-balance" type="button">' + (hidden() ? "Show" : "Hide") + ' balance</button></div>' +
+      '<div class="acct-num">' + esc(persona.account) + '</div>' +
+      '<div class="acct-bal" id="balance">' + shown + '</div>' +
+      '</section>';
+  }
+
+  function bindBalanceToggle() {
+    var btn = document.getElementById("toggle-balance");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      window.localStorage.setItem(hideKey(), hidden() ? "0" : "1");
+      document.getElementById("balance").textContent = hidden() ? "••••••" : SB.fmt(getBalance());
+      btn.textContent = (hidden() ? "Show" : "Hide") + " balance";
+    });
+  }
+
+  function txRows(list) {
+    return list.map(function (t) {
+      var credit = t.amount > 0;
+      return '<div class="tx-row">' +
+        '<span class="tx-icon">' + (ICON[t.icon] || ICON.transfer) + '</span>' +
+        '<div class="tx-main"><div class="tx-title">' + esc(t.title) + '</div>' +
+        '<div class="tx-sub">' + esc(t.sub) + ' · ' + relTime(t.when) + '</div></div>' +
+        '<div class="tx-amount' + (credit ? ' credit' : '') + '">' + (credit ? '+' : '') + SB.fmt(t.amount) + '</div>' +
+        '</div>';
+    }).join("");
+  }
+
+  function renderHome(main) {
+    var offers = SB.OFFERS.slice(0, 2).map(offerCard).join("");
+    var recent = allTransactions().slice(0, 4);
+    main.innerHTML =
+      '<div class="app-grid">' +
+        '<div class="app-stack">' +
+          accountCard() +
+          '<div class="quick-actions card" style="padding:18px 12px;">' +
+            quick("transfer", "Transfer", "transfer.html") +
+            quick("bills", "Pay bills", "#") +
+            quick("card", "Cards", "offers.html#card") +
+            quick("home", "Mortgage", "offers.html#mortgage") +
+          '</div>' +
+          '<section class="card">' +
+            '<div class="section-title"><h3>Recent activity</h3></div>' +
+            txRows(recent) +
+          '</section>' +
+        '</div>' +
+        '<div class="app-stack">' +
+          '<section class="card"><div class="section-title"><h3>For you</h3><a href="offers.html">See all</a></div>' + offers + '</section>' +
+        '</div>' +
+      '</div>';
+    bindBalanceToggle();
+    bindOffers(main);
+    main.querySelectorAll(".quick[data-toast]").forEach(function (q) {
+      q.addEventListener("click", function (e) { e.preventDefault(); toast(q.getAttribute("data-toast")); });
+    });
+  }
+
+  function quick(icon, label, href) {
+    var toastMsg = href === "#" ? label + " is available in the mobile app demo." : "";
+    return '<a class="quick" href="' + href + '"' + (toastMsg ? ' data-toast="' + esc(toastMsg) + '"' : '') + '>' +
+      '<span class="quick-icon">' + ICON[icon] + '</span>' + esc(label) + '</a>';
+  }
+
+  function offerCard(o) {
+    return '<div class="offer" data-offer="' + o.id + '" style="padding:14px 0;border-top:1px solid rgba(0,0,0,0.06);">' +
+      '<span class="tag">' + esc(o.tag) + '</span>' +
+      '<div class="offer-title">' + esc(o.title) + '</div>' +
+      '<div class="offer-benefit">' + esc(o.benefit) + '</div>' +
+      '<button class="btn btn-secondary" type="button" data-offer-cta="' + o.id + '">' + esc(o.cta) + '</button>' +
+      '</div>';
+  }
+
+  function bindOffers(main) {
+    main.querySelectorAll("[data-offer-cta]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-offer-cta");
+        var o = SB.OFFERS.filter(function (x) { return x.id === id; })[0];
+        SBWeb.track("offer_clicked", { offer_id: id, offer_tag: o.tag, page: page });
+        toast("Thanks. " + o.tag + " is a demo offer, so nothing else happens here.");
+      });
+    });
+  }
+
+  function renderOffers(main) {
+    main.innerHTML =
+      '<div class="section-title" style="margin-bottom:16px;"><h3 style="font-size:22px;">Offers for you</h3></div>' +
+      '<div class="grid-2">' + SB.OFFERS.map(function (o) {
+        return '<section class="card" id="' + o.id + '" style="display:flex;flex-direction:column;gap:10px;">' + offerCard(o).replace('class="offer"', 'class="offer" style="border:0;padding:0;"') + '</section>';
+      }).join("") + '</div>';
+    bindOffers(main);
+    if (location.hash) {
+      var target = document.getElementById(location.hash.slice(1));
+      if (target) target.scrollIntoView({ block: "center" });
+    }
+  }
+
+  function renderTransfer(main) {
+    main.innerHTML =
+      '<div class="app-grid">' +
+        '<div class="app-stack">' +
+          accountCard() +
+          '<section class="card">' +
+            '<div class="section-title"><h3>Send money</h3></div>' +
+            '<form id="transfer-form" novalidate>' +
+              '<div class="form-row"><label for="to">Recipient name</label><input id="to" required maxlength="60" placeholder="e.g. Maple Trading Ltd"></div>' +
+              '<div class="form-row"><label for="amount">Amount (USD)</label><input id="amount" inputmode="decimal" required placeholder="0.00"></div>' +
+              '<div class="form-row"><label for="ref">Reference (optional)</label><input id="ref" maxlength="60" placeholder="Invoice 4021"></div>' +
+              '<p class="muted" style="font-size:13px;margin:-4px 0 16px;">Instant transfers to any bank cost $1.</p>' +
+              '<button class="btn btn-primary btn-block" type="submit">Send</button>' +
+            '</form>' +
+          '</section>' +
+        '</div>' +
+        '<div class="app-stack">' +
+          '<section class="card"><div class="section-title"><h3>Recent activity</h3></div>' + txRows(allTransactions().slice(0, 3)) + '</section>' +
+        '</div>' +
+      '</div>';
+    bindBalanceToggle();
+
+    document.getElementById("transfer-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var to = document.getElementById("to").value.trim();
+      var ref = document.getElementById("ref").value.trim();
+      var amt = parseFloat(document.getElementById("amount").value.replace(/,/g, ""));
+      var fee = 1;
+      if (!to) return toast("Add a recipient name.");
+      if (!(amt > 0)) return toast("Enter an amount above $0.");
+      if (amt + fee > getBalance()) return toast("That is more than your balance, including the $1 fee.");
+
+      setBalance(getBalance() - amt - fee);
+      var list = getCustomTx();
+      list.unshift({ title: "Transfer to " + to, sub: ref || "Instant transfer", amount: -amt, when: Date.now(), icon: "transfer" });
+      window.localStorage.setItem(txKey(), JSON.stringify(list.slice(0, 20)));
+      SBWeb.track("transfer_submitted", { amount: amt, currency: "USD", fee: fee, transfer_type: "instant" });
+      toast("Transfer sent. " + SB.fmt(amt) + " to " + to + ".");
+      renderTransfer(main);
+    });
+  }
+
+  function renderAccount(main) {
+    main.innerHTML =
+      '<div class="app-grid">' +
+        '<div class="app-stack">' +
+          '<section class="card">' +
+            '<div class="section-title"><h3>Your details</h3></div>' +
+            '<div class="tx-row"><span class="tx-icon">' + ICON.person + '</span><div class="tx-main"><div class="tx-title">' + esc(persona.full) + '</div><div class="tx-sub">' + esc(persona.story) + '</div></div></div>' +
+            '<div class="tx-row"><span class="tx-icon">' + ICON.shield + '</span><div class="tx-main"><div class="tx-title">Customer number</div><div class="tx-sub">' + esc(persona.id) + '</div></div></div>' +
+            '<div class="tx-row"><span class="tx-icon">' + ICON.tag + '</span><div class="tx-main"><div class="tx-title">Segment</div><div class="tx-sub">' + esc(persona.segment) + '</div></div></div>' +
+            '<div class="tx-row"><span class="tx-icon">' + ICON.transfer + '</span><div class="tx-main"><div class="tx-title">Email</div><div class="tx-sub">' + esc(persona.email) + '</div></div></div>' +
+          '</section>' +
+        '</div>' +
+        '<div class="app-stack">' +
+          '<section class="card">' +
+            '<div class="section-title"><h3>Session</h3></div>' +
+            '<p class="muted" style="margin:0 0 16px;">You are logged in as a demo customer. Log out to switch customers. A new browser identity starts each time.</p>' +
+            '<button class="btn btn-secondary btn-block" id="logout" type="button">Log out</button>' +
+          '</section>' +
+        '</div>' +
+      '</div>';
+    document.getElementById("logout").addEventListener("click", function () {
+      SBWeb.logout();
+      location.href = "../index.html";
+    });
+  }
+
+  // ---- start ----
+  drawShell();
+  var main = document.getElementById("main");
+  var renderers = { home: renderHome, offers: renderOffers, transfer: renderTransfer, account: renderAccount };
+  (renderers[page] || renderHome)(main);
+  SBWeb.screen("Web · " + ({ home: "Home", offers: "Offers", transfer: "Transfer", account: "Profile" }[page] || "Home"));
+})();

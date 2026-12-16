@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · Sample Bank</title>
+  <link rel="stylesheet" href="assets/brand.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231F4FD8'/%3E%3Cpath d='M5 10l7-4 7 4M7 11v6M11 11v6M15 11v6M4 19h16' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="login-shell">
+  <div class="login-card">
+    <a class="logo logo--dark" href="index.html" style="margin-bottom:26px;">
+      <span class="logo-mark" data-icon="logo"></span>Sample Bank
+    </a>
+    <div class="card" style="padding:26px;">
+      <p class="eyebrow">Demo login</p>
+      <h1 style="font-size:26px;letter-spacing:-0.4px;margin:0 0 8px;font-weight:800;">Choose a customer</h1>
+      <p class="muted" style="margin:0 0 20px;">Each customer is a demo profile with their own accounts and offers. Switching customer starts a new browser identity.</p>
+
+      <div role="radiogroup" aria-label="Demo customers" id="persona-list" style="display:grid;gap:10px;margin-bottom:20px;"></div>
+
+      <button class="btn btn-primary btn-block" id="login-btn" type="button" disabled>Log in</button>
+      <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;">Fictional demo data. No real sign-in.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/meiro.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  (function () {
+    var list = document.getElementById("persona-list");
+    var btn = document.getElementById("login-btn");
+    var chosen = null;
+
+    SB.PERSONAS.forEach(function (p) {
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "persona";
+      row.setAttribute("role", "radio");
+      row.setAttribute("aria-checked", "false");
+      row.dataset.id = p.id;
+      row.innerHTML =
+        '<span class="persona-avatar">' + p.initials + '</span>' +
+        '<span><span class="persona-name" style="display:block;">' + p.full + '</span>' +
+        '<span class="persona-meta">' + p.segment + ' · ' + p.story + '</span></span>' +
+        '<span class="persona-check"></span>';
+      row.addEventListener("click", function () {
+        chosen = p;
+        list.querySelectorAll(".persona").forEach(function (r) {
+          r.setAttribute("aria-checked", r === row ? "true" : "false");
+        });
+        btn.disabled = false;
+      });
+      list.appendChild(row);
+    });
+
+    btn.addEventListener("click", function () {
+      if (!chosen) return;
+      btn.disabled = true;
+      btn.textContent = "Logging in as " + chosen.first + "…";
+      SBWeb.login(chosen);
+      // Give the SDK a moment to send the login event before the page changes.
+      setTimeout(function () { location.href = "app/home.html"; }, 900);
+    });
+  })();
+</script>
+</body>
+</html>
