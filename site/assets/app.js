@@ -276,6 +276,23 @@
       }).join("") + '</div>';
     bindOffers(main);
     watchProducts();
+    window.addEventListener("load", function () {
+      if (!(window.SBMaria && SBMaria.profile)) return;
+      SBMaria.profile().then(function (p) {
+        if (!p) return;
+        var grid = main.querySelector(".grid-2");
+        if (!grid) return;
+        rankOffers(p).forEach(function (o) {
+          var el = document.getElementById(o.id);
+          if (el && el.parentNode === grid) grid.appendChild(el);
+        });
+        var note = document.createElement("p");
+        note.className = "muted";
+        note.style.cssText = "margin:16px 0 0;font-size:13px;";
+        note.textContent = "Ranked for you from your recent activity.";
+        grid.parentNode.insertBefore(note, grid.nextSibling);
+      });
+    });
     if (location.hash) {
       var target = document.getElementById(location.hash.slice(1));
       if (target) target.scrollIntoView({ block: "center" });
