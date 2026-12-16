@@ -242,7 +242,17 @@
         if (id === "card") { location.href = "cards.html"; return; }
         if (id === "deposit") { location.href = "deposits.html"; return; }
         var p = SB.PRODUCT_MAP[id];
-        if (p && id !== "priority") {
+        if (id === "priority" && p) {
+          var ref = "REQ" + String(Date.now()).slice(-8);
+          var key = requestsKey();
+          var list = JSON.parse(window.localStorage.getItem(key) || "[]");
+          list.unshift({ ref: ref, product: p.name, when: Date.now() });
+          window.localStorage.setItem(key, JSON.stringify(list.slice(0, 10)));
+          SBWeb.track("product_application_started", { product: p.product, product_name: p.name, request_id: ref });
+          toast("Callback requested for " + p.name + ". Reference " + ref + ".");
+          return;
+        }
+        if (p) {
           SBWeb.track("product_application_started", { product: p.product, product_name: p.name });
           toast("Application started for " + p.name + ". Demo only.");
           return;
@@ -627,6 +637,22 @@
     return v === null ? true : v === "1";
   }
 
+  function requestsKey() {
+    var persona = SBWeb.currentPersona();
+    return "sb_web_requests_" + (persona ? persona.id : "anon");
+  }
+
+  // Saved callback requests, shown on the profile page.
+  function requestsCard() {
+    var list = JSON.parse(window.localStorage.getItem(requestsKey()) || "[]");
+    if (!list.length) return "";
+    return '<section class="card"><div class="section-title"><h3>Your requests</h3></div>' +
+      list.map(function (r) {
+        return '<div class="tx-row"><div class="tx-main"><div class="tx-title">' + esc(r.product) + '</div>' +
+          '<div class="tx-sub">Reference ' + esc(r.ref) + '</div></div><div class="tx-amount">' + esc(new Date(r.when).toLocaleDateString("en-GB")) + '</div></div>';
+      }).join("") + '</section>';
+  }
+
   function renderAccount(main) {
     var month = allTransactions().filter(function (t) { return now - t.when < 30 * 86400000; });
     var spent = function (icon) {
@@ -642,7 +668,7 @@
     }).join("");
     main.innerHTML =
       '<div class="app-grid">' +
-        '<div class="app-stack">' +
+        '<div class="app-stack">' + requestsCard() +
           '<section class="card"><div class="section-title"><h3>Spending, last 30 days</h3></div>' + breakdown +
             '<p class="muted" style="margin:10px 0 0;font-size:13px;">Total ' + SB.fmt(totalSpent) + ' from your recent activity.</p></section>' +
           '<section class="card">' +
