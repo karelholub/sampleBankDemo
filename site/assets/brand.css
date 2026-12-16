@@ -308,3 +308,14 @@ footer.site-footer .wrap { display: flex; justify-content: space-between; gap: 2
 .pay-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .pay-actions .btn { padding: 8px 12px; font-size: 13px; }
 .qr-amount { width: 84px; border: 1px solid #D5DCEA; border-radius: 10px; padding: 7px 8px; font: inherit; font-size: 13px; text-align: right; }
+
+/* ---- Payees, amounts, bars and toggles ---- */
+.payees { display: flex; flex-wrap: wrap; gap: 10px; }
+.payee { display: flex; align-items: center; gap: 8px; border: 1px solid #E3E8F2; background: #fff; border-radius: 999px; padding: 6px 12px 6px 6px; font: inherit; font-size: 13px; color: #141A2B; cursor: pointer; }
+.payee-dot { width: 28px; height: 28px; border-radius: 50%; background: #E8EEFC; color: #1F4FD8; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.quick-amounts { display: flex; gap: 8px; margin: 0 0 14px; }
+.quick-amounts .chip { border: 1px solid #C9D6F5; background: #fff; color: #1F4FD8; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bar { height: 6px; background: #E8EEFC; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+.bar span { display: block; height: 100%; background: #1F4FD8; border-radius: 999px; }
+.toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid rgba(0,0,0,0.06); font-size: 14px; }
+.toggle-row input { width: 18px; height: 18px; accent-color: #1F4FD8; }

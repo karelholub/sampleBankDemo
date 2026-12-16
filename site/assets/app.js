@@ -423,12 +423,18 @@
   }
 
   function renderTransfer(main) {
+    var payees = SB.PAYEES.map(function (p) {
+      return '<button class="payee" type="button" data-payee="' + esc(p.name) + '" data-bank="' + esc(p.bank) + '">' +
+        '<span class="payee-dot">' + esc(p.name.charAt(0)) + '</span><span>' + esc(p.name) + '</span></button>';
+    }).join("");
     main.innerHTML =
       '<div class="app-grid">' +
         '<div class="app-stack">' +
           accountCard() +
+          '<section class="card"><div class="section-title"><h3>Saved payees</h3></div><div class="payees">' + payees + '</div></section>' +
           '<section class="card">' +
             '<div class="section-title"><h3>Send money</h3></div>' +
+            '<div class="quick-amounts">' + [50, 100, 500].map(function (a) { return '<button type="button" class="chip" data-amt="' + a + '">$' + a + '</button>'; }).join("") + '</div>' +
             '<form id="transfer-form" novalidate>' +
               '<div class="form-row"><label for="to">Recipient name</label><input id="to" required maxlength="60" placeholder="e.g. Maple Trading Ltd"></div>' +
               '<div class="form-row"><label for="amount">Amount (USD)</label><input id="amount" inputmode="decimal" required placeholder="0.00"></div>' +
@@ -444,6 +450,17 @@
         '</div>' +
       '</div>';
     bindBalanceToggle();
+
+    main.querySelectorAll("[data-payee]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        document.getElementById("to").value = b.getAttribute("data-payee");
+        document.getElementById("bank").value = b.getAttribute("data-bank");
+        document.getElementById("amount").focus();
+      });
+    });
+    main.querySelectorAll("[data-amt]").forEach(function (b) {
+      b.addEventListener("click", function () { document.getElementById("amount").value = b.getAttribute("data-amt"); });
+    });
 
     document.getElementById("transfer-form").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -552,9 +569,36 @@
     });
   }
 
+  function prefOn(name) {
+    var v = window.localStorage.getItem("sb_web_pref_" + persona.id + "_" + name);
+    return v === null ? true : v === "1";
+  }
+
   function renderAccount(main) {
+    var month = allTransactions().filter(function (t) { return now - t.when < 30 * 86400000; });
+    var spent = function (icon) {
+      return month.filter(function (t) { return t.amount < 0 && t.icon === icon; }).reduce(function (s, t) { return s - t.amount; }, 0);
+    };
+    var categories = [["Transfers", "transfer"], ["Bills", "bills"], ["QR payments", "qr"]];
+    var totalSpent = categories.reduce(function (s, c) { return s + spent(c[1]); }, 0);
+    var breakdown = categories.map(function (c) {
+      var v = spent(c[1]);
+      var pct = totalSpent ? Math.round(v / totalSpent * 100) : 0;
+      return '<div class="tx-row"><div class="tx-main"><div class="tx-title">' + esc(c[0]) + '</div>' +
+        '<div class="bar"><span style="width:' + pct + '%"></span></div></div><div class="tx-amount">' + SB.fmt(v) + '</div></div>';
+    }).join("");
     main.innerHTML =
       '<div class="app-grid">' +
+        '<div class="app-stack">' +
+          '<section class="card"><div class="section-title"><h3>Spending, last 30 days</h3></div>' + breakdown +
+            '<p class="muted" style="margin:10px 0 0;font-size:13px;">Total ' + SB.fmt(totalSpent) + ' from your recent activity.</p></section>' +
+          '<section class="card">' +
+            '<div class="section-title"><h3>Notifications</h3></div>' +
+            '<label class="toggle-row"><span>Payment alerts</span><input type="checkbox" data-pref="alerts"' + (prefOn("alerts") ? ' checked' : '') + '></label>' +
+            '<label class="toggle-row"><span>Offers and products</span><input type="checkbox" data-pref="offers"' + (prefOn("offers") ? ' checked' : '') + '></label>' +
+            '<p class="muted" style="margin:10px 0 0;font-size:13px;">These switches are saved on this device for the demo.</p>' +
+          '</section>' +
+        '</div>' +
         '<div class="app-stack">' +
           '<section class="card">' +
             '<div class="section-title"><h3>Your details</h3></div>' +
@@ -572,6 +616,13 @@
           '</section>' +
         '</div>' +
       '</div>';
+    main.querySelectorAll("[data-pref]").forEach(function (box) {
+      box.addEventListener("change", function () {
+        var name = box.getAttribute("data-pref");
+        window.localStorage.setItem("sb_web_pref_" + persona.id + "_" + name, box.checked ? "1" : "0");
+        toast((box.checked ? "On" : "Off") + ": " + box.parentNode.textContent.trim() + ".");
+      });
+    });
     document.getElementById("logout").addEventListener("click", function () {
       SBWeb.logout();
       location.href = "../index.html";

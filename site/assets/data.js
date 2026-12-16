@@ -85,6 +85,11 @@ SB.BILLERS = [
   { name: "Water", icon: "bills", amount: 45, due: "18 Jan" },
   { name: "Internet & TV", icon: "wallet", amount: 70, due: "20 Jan" }
 ];
+SB.PAYEES = [
+  { name: "Maple Trading Ltd", bank: "Northwind Bank" },
+  { name: "Oakline Supplies", bank: "Oakline Bank" },
+  { name: "Sarah Chen", bank: "Sample Bank" }
+];
 SB.MERCHANTS = [
   { name: "Corner Coffee", place: "High Street" },
   { name: "FreshMart", place: "Market Square" },
