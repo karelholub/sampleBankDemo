@@ -1,13 +1,14 @@
 # Sample Bank web mock-up
 
-A static website for the Sample Bank demo, styled like the mobile app. It has two parts:
+A static website for the Sample Bank demo, with responsive public and signed-in pages. It has two parts:
 
 - **Presentation site** (anonymous): `site/index.html`, `site/products.html`, `site/login.html`
 - **Services site** (after a demo login): `site/app/home.html`, `site/app/transfer.html`, `site/app/offers.html`, `site/app/account.html`
 
 Shared files live in `site/assets/`:
 
-- `brand.css`: colours, type, cards and buttons, taken from the mobile app's theme
+- `brand.css`: shared layout, typography and theme
+- `img/`: locally hosted WebP campaign photography generated for this demo and the SVG brand mark
 - `data.js`: demo customers, seed transactions, offers and icons
 - `meiro.js`: Meiro Web SDK setup, identity reset, login and logout events
 - `app.js`: rendering for the services site
@@ -21,7 +22,7 @@ Shared files live in `site/assets/`:
 - Collection endpoint: `/collect/web-sdk` (the Web SDK source on the instance)
 - SDK script: `/mpt.js`
 
-Events sent: `screen_view` (same name as the mobile app), `login`, `logout`, `transfer_submitted`, `offer_clicked`, `assistant_opened`. Web Banners show only when they are enabled in Pipes for this source.
+Events sent: `screen_view` (same name as the mobile app), `login`, `logout`, `transfer_completed`, `offer_clicked`, `assistant_opened`. Web Banners show only when they are enabled in Pipes for this source.
 
 Before the events are mapped, the custom event names must exist on the Web SDK source in Pipes. Check this before relying on the data.
 

@@ -12,12 +12,68 @@
     el.textContent = new Date().getFullYear();
   });
 
-  // Mark the current section in the top nav.
-  var page = (location.pathname.split("/").pop() || "index.html");
-  document.querySelectorAll(".topnav nav a").forEach(function (a) {
-    var target = (a.getAttribute("href") || "").split("#")[0];
-    if (target === page) a.classList.add("is-active");
-  });
+  var page = location.pathname.split("/").pop() || "index.html";
+  var menu = document.querySelector(".menu");
+  if (menu) {
+    var nav = document.getElementById("navigation");
+    function toggleMenu(show) {
+      menu.setAttribute("aria-expanded", String(show));
+      nav.classList.toggle("open", show);
+    }
+    function highlight() {
+      var here = page + location.hash;
+      var links = Array.from(nav.querySelectorAll("a"));
+      var active = links.find(function (link) { return link.getAttribute("href") === here; });
+      links.forEach(function (link) {
+        link.classList.toggle("is-active", active ? link === active : link.getAttribute("href") === page);
+      });
+    }
+    highlight();
+    window.addEventListener("hashchange", highlight);
+    menu.addEventListener("click", function () { toggleMenu(!nav.classList.contains("open")); });
+    nav.addEventListener("click", function () { toggleMenu(false); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && nav.classList.contains("open")) { toggleMenu(false); menu.focus(); }
+    });
+  }
+
+  var chat = document.getElementById("chat");
+  if (chat) chat.addEventListener("click", function () { window.SBMaria.open(); });
+
+  var hero = document.querySelector(".hero");
+  if (hero) {
+    var story = hero.querySelector(".story");
+    var original = story.cloneNode(true);
+    var slides = [
+      { photo: "hero" },
+      { photo: "family", label: "Family banking", title: "A place to<br>call home<span>.</span>",
+        text: "Estimate your monthly mortgage payments and pick up your application where you left off.",
+        action: "Explore home loans", target: "#home" },
+      { photo: "business", label: "Business banking", title: "Make every<br>sale count<span>.</span>",
+        text: "Accept QR payments and keep an eye on daily sales, wherever your business takes you.",
+        action: "Explore QR Pay", target: "#payments" }
+    ];
+    var index = 0;
+    hero.querySelectorAll(".controls button").forEach(function (button, i) {
+      button.addEventListener("click", function () {
+        index = (index + (i ? 1 : -1) + slides.length) % slides.length;
+        var slide = slides[index];
+        hero.querySelector(".scene").src = "assets/img/" + slide.photo + ".webp";
+        hero.classList.toggle("alternate", index !== 0);
+        story.innerHTML = original.innerHTML;
+        if (index) {
+          story.querySelector(".kicker").textContent = slide.label;
+          story.querySelector("h1").innerHTML = slide.title;
+          story.querySelector(".intro").textContent = slide.text;
+          story.querySelector("a").firstChild.nodeValue = slide.action + " ";
+          story.querySelector("a").href = "products.html" + slide.target;
+        }
+        hero.querySelectorAll(".progress i").forEach(function (bar, n) {
+          bar.classList.toggle("current", index === n);
+        });
+      });
+    });
+  }
 
   // Public pages send a screen_view, the same event the mobile app sends.
   var titles = { "index.html": "Home", "products.html": "Products", "login.html": "Login" };

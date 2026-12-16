@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sample Bank · Banking that fits in your pocket</title>
+  <title>Sample Bank · Personal banking</title>
   <meta name="description" content="Sample Bank: accounts, cards, home loans, savings and QR Pay in one app. A fictional bank for demonstrations.">
   <link rel="stylesheet" href="assets/brand.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231F4FD8'/%3E%3Cpath d='M5 10l7-4 7 4M7 11v6M11 11v6M15 11v6M4 19h16' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="assets/img/logo.svg">
 </head>
 <body>
 
@@ -15,72 +15,61 @@
     <a class="logo logo--dark" href="index.html">
       <span class="logo-mark" data-icon="logo"></span>Sample Bank
     </a>
-    <nav>
-      <a href="index.html" data-nav="home">Home</a>
+    <nav id="navigation" aria-label="Main">
+      <a href="index.html" data-nav="home">Personal</a>
+      <a href="products.html#payments">Business</a>
+      <a href="products.html#accounts">Priority</a>
       <a href="products.html" data-nav="products">Products</a>
-      <a href="products.html#maria" data-nav="help">Help</a>
+      <a class="mobile-help" href="products.html#maria">Help</a>
     </nav>
-    <a class="btn btn-primary" href="login.html">Log in to the demo</a>
+    <a class="help" href="products.html#maria" data-nav="help">Help</a>
+    <a class="btn btn-primary" href="login.html">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+      Log in
+    </a>
+    <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="navigation"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M2 6h20M2 12h20M2 18h20"/></svg></button>
   </div>
 </header>
 
 <main>
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="eyebrow eyebrow--light">Sample Bank · Demo</p>
-        <h1>Banking that fits in your pocket</h1>
-        <p>Balances, transfers, cards, home loans, savings and QR Pay, with Maria always ready to help. Everything you see here runs on the same design as our mobile app.</p>
-        <div class="hero-actions">
-          <a class="btn btn-light" href="login.html">Log in to the demo</a>
-          <a class="btn btn-secondary" href="products.html" style="background:rgba(255,255,255,0.16);color:#fff;">Explore products</a>
-        </div>
+  <section class="hero" aria-label="Banking highlights" aria-roledescription="carousel">
+    <img class="scene" src="assets/img/hero.webp" alt="" fetchpriority="high">
+    <div class="wrap">
+      <div class="story" aria-live="polite" aria-atomic="true">
+        <p class="kicker">Personal banking</p>
+        <h1>Banking for your<br>next chapter<span>.</span></h1>
+        <p class="intro">From everyday payments to your first home, manage your money and plan ahead in one place.</p>
+        <a class="btn btn-light" href="products.html">Explore products <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
       </div>
-      <div>
-        <div class="phone" aria-hidden="true">
-          <div class="phone-screen">
-            <div class="card card--header account-card">
-              <div class="acct-top">
-                <span class="acct-label">Standard Savings</span>
-                <span class="tag" style="background:rgba(255,255,255,0.2);color:#fff;">Standard</span>
-              </div>
-              <div class="acct-num">4410 2233 6690</div>
-              <div class="bal">$2,215.30</div>
-            </div>
-            <div class="quick-actions" style="margin-top:18px;">
-              <div class="quick"><span class="quick-icon" data-icon="transfer"></span>Transfer</div>
-              <div class="quick"><span class="quick-icon" data-icon="bills"></span>Pay bills</div>
-              <div class="quick"><span class="quick-icon" data-icon="card"></span>Cards</div>
-              <div class="quick"><span class="quick-icon" data-icon="home"></span>Mortgage</div>
-            </div>
-            <div class="card" style="margin-top:16px;padding:14px;">
-              <p class="eyebrow" style="margin-bottom:4px;">Home loans</p>
-              <div class="offer-title" style="font-size:15px;">Your mortgage is pre-approved</div>
-              <div class="offer-benefit" style="font-size:12px;margin-top:4px;">4.25% fixed for 3 years</div>
-            </div>
-          </div>
-        </div>
+      <div class="controls">
+        <button aria-label="Previous slide"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        <button aria-label="Next slide"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        <span class="progress" aria-hidden="true"><i class="current"></i><i></i><i></i></span>
       </div>
     </div>
   </section>
 
-  <section class="section">
+  <section class="section audiences">
     <div class="wrap">
-      <p class="eyebrow">For every chapter</p>
-      <h2>A bank for you, your family and your business</h2>
-      <p class="lede">Whether you are building wealth, raising a family or growing a company, Sample Bank brings the right tools and a person to talk to.</p>
+      <div class="heading">
+        <h2>Banking built around you</h2>
+        <a href="products.html">View all products <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+      </div>
       <div class="grid-3 segments">
         <a class="seg-card" href="products.html#accounts">
-          <div class="seg-img"><img src="assets/img/segment-premium.svg" alt="Priority client walking past a city skyline at dusk" loading="lazy"></div>
-          <div class="seg-body"><span class="tag tag--gold">Priority Banking</span><h3>Wealth, with a dedicated manager</h3><p>Free transfers, higher deposit rates and a relationship manager who knows your goals.</p><span class="seg-link">Explore Priority &rarr;</span></div>
+          <img src="assets/img/priority.webp" alt="">
+          <div><h3>Priority banking</h3><p>Plan your next investment with a dedicated relationship manager.</p></div>
+          <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </a>
-        <a class="seg-card" href="products.html#products">
-          <div class="seg-img"><img src="assets/img/segment-family.svg" alt="A family outside their new home" loading="lazy"></div>
-          <div class="seg-body"><span class="tag">Families</span><h3>Home loans and savings for the whole family</h3><p>Plan your mortgage, save for school and keep every household payment in one place.</p><span class="seg-link">Plan your home &rarr;</span></div>
+        <a class="seg-card" href="products.html#home">
+          <img src="assets/img/family.webp" alt="">
+          <div><h3>Family banking</h3><p>Explore home loans and save for your family’s future.</p></div>
+          <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </a>
-        <a class="seg-card" href="products.html#products">
-          <div class="seg-img"><img src="assets/img/segment-business.svg" alt="Shop owner accepting a QR payment" loading="lazy"></div>
-          <div class="seg-body"><span class="tag tag--green">Business</span><h3>Get paid in seconds with QR Pay</h3><p>Accept QR payments, track daily takings and manage your business cards from one app.</p><span class="seg-link">Grow your business &rarr;</span></div>
+        <a class="seg-card" href="products.html#payments">
+          <img src="assets/img/business.webp" alt="">
+          <div><h3>Business banking</h3><p>Accept QR payments and keep track of daily sales.</p></div>
+          <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </a>
       </div>
     </div>
@@ -89,7 +78,7 @@
   <section class="section">
     <div class="wrap">
       <p class="eyebrow">Everything in one place</p>
-      <h2>Built around the way you bank</h2>
+      <h2>Everyday essentials</h2>
       <p class="lede">From a quick transfer to a mortgage decision, Sample Bank keeps every step in one app and on the web.</p>
       <div class="grid-3">
         <div class="card feature">
