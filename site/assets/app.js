@@ -136,7 +136,7 @@
           accountCard() +
           '<div class="quick-actions card" style="padding:18px 12px;">' +
             quick("transfer", "Transfer", "transfer.html") +
-            quick("bills", "Pay bills", "#") +
+            quick("bills", "Pay bills", "bills.html") +
             quick("card", "Cards", "offers.html#card") +
             quick("home", "Mortgage", "offers.html#mortgage") +
           '</div>' +
@@ -205,8 +205,9 @@
             '<form id="transfer-form" novalidate>' +
               '<div class="form-row"><label for="to">Recipient name</label><input id="to" required maxlength="60" placeholder="e.g. Maple Trading Ltd"></div>' +
               '<div class="form-row"><label for="amount">Amount (USD)</label><input id="amount" inputmode="decimal" required placeholder="0.00"></div>' +
+              '<div class="form-row"><label for="bank">Bank</label><select id="bank">' + SB.BANKS.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join("") + '</select></div>' +
               '<div class="form-row"><label for="ref">Reference (optional)</label><input id="ref" maxlength="60" placeholder="Invoice 4021"></div>' +
-              '<p class="muted" style="font-size:13px;margin:-4px 0 16px;">Instant transfers to any bank cost $1.</p>' +
+              '<p class="muted" style="font-size:13px;margin:-4px 0 16px;">Sample Bank to Sample Bank is free. Instant transfers to other banks cost $1.</p>' +
               '<button class="btn btn-primary btn-block" type="submit">Send</button>' +
             '</form>' +
           '</section>' +
@@ -222,18 +223,105 @@
       var to = document.getElementById("to").value.trim();
       var ref = document.getElementById("ref").value.trim();
       var amt = parseFloat(document.getElementById("amount").value.replace(/,/g, ""));
-      var fee = 1;
+      var bank = document.getElementById("bank").value;
+      var own = bank === "Sample Bank";
+      var fee = own ? 0 : 1;
       if (!to) return toast("Add a recipient name.");
       if (!(amt > 0)) return toast("Enter an amount above $0.");
-      if (amt + fee > getBalance()) return toast("That is more than your balance, including the $1 fee.");
+      if (amt + fee > getBalance()) return toast("That is more than your balance, including any fee.");
 
       setBalance(getBalance() - amt - fee);
       var list = getCustomTx();
-      list.unshift({ title: "Transfer to " + to, sub: ref || "Instant transfer", amount: -amt, when: Date.now(), icon: "transfer" });
+      list.unshift({ title: "Transfer to " + to, sub: ref || (own ? "Sample Bank" : bank), amount: -amt, when: Date.now(), icon: "transfer" });
       window.localStorage.setItem(txKey(), JSON.stringify(list.slice(0, 20)));
-      SBWeb.track("transfer_submitted", { amount: amt, currency: "USD", fee: fee, transfer_type: "instant" });
+      SBWeb.track("transfer_completed", { amount: amt, currency: "USD", transfer_type: own ? "Standard" : "Instant",
+        beneficiary_bank: bank, beneficiary_name: to, is_own_bank: own });
       toast("Transfer sent. " + SB.fmt(amt) + " to " + to + ".");
       renderTransfer(main);
+    });
+  }
+
+  // ---- Pay: bills, autopay and QR ----
+  function autopayKey() { return "sb_web_autopay_" + persona.id; }
+  function autopayList() {
+    try { return JSON.parse(window.localStorage.getItem(autopayKey()) || "[]"); } catch (e) { return []; }
+  }
+  function pushTx(item) {
+    var list = getCustomTx();
+    list.unshift(item);
+    window.localStorage.setItem(txKey(), JSON.stringify(list.slice(0, 20)));
+  }
+
+  function renderBills(main) {
+    var auto = autopayList();
+    var billRows = SB.BILLERS.map(function (b) {
+      var on = auto.indexOf(b.name) !== -1;
+      return '<div class="tx-row">' +
+        '<span class="tx-icon">' + ICON[b.icon] + '</span>' +
+        '<div class="tx-main"><div class="tx-title">' + esc(b.name) + '</div>' +
+        '<div class="tx-sub">Due ' + esc(b.due) + ' · ' + (on ? 'Autopay on' : 'Autopay off') + '</div></div>' +
+        '<div class="tx-amount" style="margin-right:8px;">' + SB.fmt(b.amount) + '</div>' +
+        '<div class="pay-actions"><button class="btn btn-secondary" type="button" data-pay-bill="' + esc(b.name) + '">Pay</button>' +
+        '<button class="btn btn-ghost" type="button" data-autopay="' + esc(b.name) + '">' + (on ? 'Turn off' : 'Autopay') + '</button></div>' +
+        '</div>';
+    }).join("");
+    var merchantRows = SB.MERCHANTS.map(function (m) {
+      return '<div class="tx-row"><span class="tx-icon">' + ICON.qr + '</span>' +
+        '<div class="tx-main"><div class="tx-title">' + esc(m.name) + '</div><div class="tx-sub">' + esc(m.place) + '</div></div>' +
+        '<div class="pay-actions"><input class="qr-amount" inputmode="decimal" value="4.50" aria-label="Amount for ' + esc(m.name) + '">' +
+        '<button class="btn btn-secondary" type="button" data-qr="' + esc(m.name) + '">Pay</button></div></div>';
+    }).join("");
+    main.innerHTML =
+      '<div class="app-grid">' +
+        '<div class="app-stack">' + accountCard() +
+          '<section class="card"><div class="section-title"><h3>Bills</h3></div>' + billRows + '</section>' +
+        '</div>' +
+        '<div class="app-stack">' +
+          '<section class="card"><div class="section-title"><h3>Pay with QR</h3></div>' +
+            '<p class="muted" style="margin:0 0 8px;font-size:13px;">Pick a store to simulate a scan. QR Pay gives 20% cashback at selected stores.</p>' + merchantRows + '</section>' +
+          '<section class="card"><div class="section-title"><h3>Recent activity</h3></div>' + txRows(allTransactions().slice(0, 4)) + '</section>' +
+        '</div>' +
+      '</div>';
+    bindBalanceToggle();
+
+    main.querySelectorAll("[data-pay-bill]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var b = SB.BILLERS.filter(function (x) { return x.name === btn.getAttribute("data-pay-bill"); })[0];
+        if (b.amount > getBalance()) return toast("That is more than your balance.");
+        setBalance(getBalance() - b.amount);
+        pushTx({ title: "Bill: " + b.name, sub: "Bill payment", amount: -b.amount, when: Date.now(), icon: "bills" });
+        SBWeb.track("bill_payment", { biller: b.name, amount: b.amount, currency: "USD" });
+        toast("Paid " + SB.fmt(b.amount) + " for " + b.name + ".");
+        renderBills(main);
+      });
+    });
+
+    main.querySelectorAll("[data-autopay]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var name = btn.getAttribute("data-autopay");
+        var list = autopayList();
+        var i = list.indexOf(name);
+        if (i === -1) { list.push(name); toast("Autopay on for " + name + ". Paid on the due date."); }
+        else { list.splice(i, 1); toast("Autopay off for " + name + "."); }
+        window.localStorage.setItem(autopayKey(), JSON.stringify(list));
+        SBWeb.track("autopay_changed", { biller: name, enabled: i === -1 });
+        renderBills(main);
+      });
+    });
+
+    main.querySelectorAll("[data-qr]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var name = btn.getAttribute("data-qr");
+        var input = btn.parentNode.querySelector(".qr-amount");
+        var amt = parseFloat(String(input.value).replace(/,/g, ""));
+        if (!(amt > 0)) return toast("Enter an amount above $0.");
+        if (amt > getBalance()) return toast("That is more than your balance.");
+        setBalance(getBalance() - amt);
+        pushTx({ title: "QR · " + name, sub: "QR payment", amount: -amt, when: Date.now(), icon: "qr" });
+        SBWeb.track("qr_payment", { merchant: name, amount: amt, currency: "USD" });
+        toast("Paid " + SB.fmt(amt) + " to " + name + ".");
+        renderBills(main);
+      });
     });
   }
 
@@ -266,7 +354,7 @@
   // ---- start ----
   drawShell();
   var main = document.getElementById("main");
-  var renderers = { home: renderHome, offers: renderOffers, transfer: renderTransfer, account: renderAccount };
+  var renderers = { home: renderHome, offers: renderOffers, transfer: renderTransfer, bills: renderBills, account: renderAccount };
   (renderers[page] || renderHome)(main);
-  SBWeb.screen("Web · " + ({ home: "Home", offers: "Offers", transfer: "Transfer", account: "Profile" }[page] || "Home"));
+  SBWeb.screen("Web · " + ({ home: "Home", offers: "Offers", transfer: "Transfer", bills: "Pay", account: "Profile" }[page] || "Home"));
 })();

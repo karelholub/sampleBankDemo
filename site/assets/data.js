@@ -74,3 +74,20 @@ SB.fmt = function (value) {
   return (value < 0 ? "-$" : "$") + s;
 };
 SB.fmtAbs = function (value) { return SB.fmt(Math.abs(value)).replace("-", ""); };
+
+/* Payment lists, matching the mobile app (PaymentViews.swift). */
+SB.BANKS = ["Sample Bank", "Northwind Bank", "Oakline Bank", "Maple Savings"];
+SB.BILLERS = [
+  { name: "Electricity", icon: "bolt", amount: 184, due: "5 Jan" },
+  { name: "Gas", icon: "bills", amount: 62, due: "9 Jan" },
+  { name: "Health insurance", icon: "shield", amount: 180, due: "12 Jan" },
+  { name: "Mobile phone", icon: "card", amount: 40, due: "15 Jan" },
+  { name: "Water", icon: "bills", amount: 45, due: "18 Jan" },
+  { name: "Internet & TV", icon: "wallet", amount: 70, due: "20 Jan" }
+];
+SB.MERCHANTS = [
+  { name: "Corner Coffee", place: "High Street" },
+  { name: "FreshMart", place: "Market Square" },
+  { name: "City Deli", place: "Station Road" },
+  { name: "Book Nook", place: "Old Town" }
+];

@@ -303,3 +303,8 @@ footer.site-footer .wrap { display: flex; justify-content: space-between; gap: 2
 .maria-form input { flex: 1; min-width: 0; border: 1px solid #D5DCEA; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; }
 .maria-form .btn { padding: 10px 14px; }
 @media (max-width: 600px) { .maria-panel { right: 12px; bottom: 88px; } }
+
+/* ---- Pay page ---- */
+.pay-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.pay-actions .btn { padding: 8px 12px; font-size: 13px; }
+.qr-amount { width: 84px; border: 1px solid #D5DCEA; border-radius: 10px; padding: 7px 8px; font: inherit; font-size: 13px; text-align: right; }
