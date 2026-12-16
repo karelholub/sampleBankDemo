@@ -24,19 +24,15 @@
 
   // ---- Identity: never let one browser stitch two customers together ----
   function clearMeiro() {
-    [window.localStorage, window.sessionStorage].forEach(function (store) {
-      Object.keys(store).filter(function (k) { return k.indexOf("mpt") === 0; }).forEach(function (k) { store.removeItem(k); });
-    });
-    document.cookie.split(";").map(function (c) { return c.split("=")[0].trim(); })
-      .filter(function (n) { return n.indexOf("mpt") === 0; })
-      .forEach(function (n) {
-        document.cookie = n + "=; max-age=0; path=/";
-        document.cookie = n + "=; max-age=0; path=/; domain=" + location.hostname;
-      });
+    window.mpt("resetIdentity");
+    window.mpt("set", {});
   }
 
   function track(name, props) {
-    window.mpt("event", name, props || {});
+    // Events that change eligibility should reach Meiro before the next page view.
+    var immediate = ["login", "logout", "loan_simulation_completed", "product_application_started", "transfer_completed"];
+    if (immediate.indexOf(name) !== -1) return window.mpt("event", name, props || {}, { batch: false });
+    return window.mpt("event", name, props || {});
   }
 
   // ---- Session ----
@@ -65,6 +61,35 @@
     });
   }
 
+  // Audience evaluation runs on page load. Wait briefly for the new login to
+  // resolve before navigating, with a bounded fallback when the SDK is offline.
+  function waitForLogin(persona) {
+    var deadline = Date.now() + 5500;
+    return new Promise(function (resolve) {
+      var fallback = setTimeout(resolve, 5500);
+      window.mpt("get", "user_id", function (id) {
+        if (!id) return;
+        var url = BASE + "/profile-api/assistant-context?identifier_type=user_id&identifier_value=" + encodeURIComponent(id);
+        function poll() {
+          if (Date.now() >= deadline) return;
+          fetch(url, { cache: "no-store" }).then(function (response) {
+            return response.ok ? response.json() : null;
+          }).catch(function () { return null; }).then(function (profile) {
+            var rows = profile && profile.attributes && profile.attributes.sample_bank_app_personalisation;
+            var cif = rows && rows[0] && rows[0].cif;
+            if ((Array.isArray(cif) ? cif[0] : cif) === persona.id) {
+              clearTimeout(fallback);
+              resolve();
+            } else {
+              setTimeout(poll, 650);
+            }
+          });
+        }
+        setTimeout(poll, 750);
+      });
+    });
+  }
+
   function logout() {
     track("logout");
     window.localStorage.removeItem(PERSONA_KEY);
@@ -80,6 +105,7 @@
     track: track,
     screen: screen,
     login: login,
+    waitForLogin: waitForLogin,
     logout: logout,
     currentPersona: currentPersona,
     clearMeiro: clearMeiro

@@ -64,8 +64,8 @@
       btn.disabled = true;
       btn.textContent = "Logging in as " + chosen.first + "…";
       SBWeb.login(chosen);
-      // Give the SDK a moment to send the login event before the page changes.
-      setTimeout(function () { location.href = "app/home.html"; }, 900);
+      list.querySelectorAll("button").forEach(function (row) { row.disabled = true; });
+      SBWeb.waitForLogin(chosen).then(function () { location.href = "app/home.html"; });
     });
   })();
 </script>
