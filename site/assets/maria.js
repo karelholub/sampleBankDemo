@@ -202,10 +202,20 @@
         });
       }
       var n = Math.round(num(CTX, "top_biller_payments_90d")), avg = num(CTX, "top_biller_avg_amount");
+      var AUTO = "sample_bank_bill_autopay";
+      var onCount = num(AUTO, "autopay_bills_on");
+      var onList = str(AUTO, "autopay_billers");
+      if (onCount > 0) {
+        return reply("Your regular bill is **" + biller + "**: paid " + n + "× in the last 3 months (about " + money(avg) + " each). " +
+          (onList ? "Autopay is already on for " + onList + "." : "Autopay is already on for " + Math.round(onCount) + " bill" + (onCount === 1 ? "" : "s") + "."), {
+          chips: ["Pay now", "My spending"],
+          sources: [CTX + ".top_biller = " + biller, AUTO + ".autopay_bills_on = " + Math.round(onCount), AUTO + ".autopay_billers = " + (onList || "none")]
+        });
+      }
       return reply("Your regular bill is **" + biller + "**: paid " + n + "× in the last 3 months (about " + money(avg) + " each). Shall I set up autopay so it's never late?", {
         card: { title: "Autopay · " + biller, subtitle: "Paid automatically each month · cancel anytime", cta: "Turn on", action: { type: "autopay", biller: biller } },
         chips: ["Pay now", "My spending"],
-        sources: [CTX + ".top_biller = " + biller, "top_biller_payments_90d = " + n, "top_biller_avg_amount = " + money(avg)]
+        sources: [CTX + ".top_biller = " + biller, "top_biller_payments_90d = " + n, "top_biller_avg_amount = " + money(avg), AUTO + ".autopay_bills_on = 0"]
       });
     }
 
