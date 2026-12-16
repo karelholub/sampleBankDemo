@@ -194,7 +194,7 @@
           '<div class="quick-actions card" style="padding:18px 12px;">' +
             quick("transfer", "Transfer", "transfer.html") +
             quick("bills", "Pay bills", "bills.html") +
-            quick("card", "Cards", "offers.html#card") +
+            quick("card", "Cards", "cards.html") +
             quick("home", "Mortgage", "mortgage.html") +
           '</div>' +
           '<section class="card">' +
@@ -239,6 +239,8 @@
         var o = SB.OFFERS.filter(function (x) { return x.id === id; })[0];
         SBWeb.track("offer_clicked", { offer_id: id, offer_tag: o.tag, page: page });
         if (id === "mortgage") { location.href = "mortgage.html"; return; }
+        if (id === "card") { location.href = "cards.html"; return; }
+        if (id === "deposit") { location.href = "deposits.html"; return; }
         var p = SB.PRODUCT_MAP[id];
         if (p && id !== "priority") {
           SBWeb.track("product_application_started", { product: p.product, product_name: p.name });
@@ -278,6 +280,79 @@
       var target = document.getElementById(location.hash.slice(1));
       if (target) target.scrollIntoView({ block: "center" });
     }
+  }
+
+  // ---- Cards and term deposit ----
+  function renderCards(main) {
+    var p = SB.PRODUCT_MAP.card;
+    main.innerHTML =
+      '<div class="app-grid">' +
+        '<div class="app-stack">' + accountCard() +
+          '<section class="card"><div class="section-title"><h3>Credit cards</h3></div>' +
+            '<div class="card card--header" style="padding:18px;border-radius:16px;margin-bottom:14px;">' +
+              '<div class="acct-top"><span class="acct-label">Sample Bank Platinum</span><span class="tag" style="background:rgba(255,255,255,0.2);color:#fff;">No annual fee</span></div>' +
+              '<div class="acct-num" style="margin-top:14px;">•••• •••• •••• 6621</div>' +
+              '<div style="margin-top:12px;font-size:13px;opacity:0.9;">10% cashback on your first purchase</div>' +
+            '</div>' +
+            '<p class="muted" style="margin:0 0 14px;">Decision in five minutes. Your details are already filled in.</p>' +
+            '<button class="btn btn-primary btn-block" id="cc-apply" type="button">Apply for this card</button>' +
+          '</section>' +
+        '</div>' +
+        '<div class="app-stack">' +
+          '<section class="card"><div class="section-title"><h3>Good to know</h3></div>' +
+            '<p class="muted" style="margin:0 0 10px;font-size:14px;">No annual fee, ever. 0% installments for up to 12 months on selected purchases.</p>' +
+            '<p class="muted" style="margin:0;font-size:14px;">Demo only. Nothing is submitted.</p>' +
+          '</section>' +
+        '</div>' +
+      '</div>';
+    bindBalanceToggle();
+    SBWeb.track("product_viewed", { product: p.product, product_name: p.name });
+    document.getElementById("cc-apply").addEventListener("click", function () {
+      SBWeb.track("product_application_started", { product: p.product, product_name: p.name });
+      toast("Application started for " + p.name + ". Demo only.");
+    });
+  }
+
+  function renderDeposits(main) {
+    var p = SB.PRODUCT_MAP.deposit;
+    main.innerHTML =
+      '<div class="app-grid">' +
+        '<div class="app-stack">' + accountCard() +
+          '<section class="card"><div class="section-title"><h3>Online term deposit</h3></div>' +
+            '<div class="form-row"><label for="dep-amount">Amount (USD, from $500)</label><input id="dep-amount" inputmode="decimal" value="10000"></div>' +
+            '<div class="form-row"><label for="dep-term">Term</label><select id="dep-term"><option value="6">6 months</option><option value="12" selected>12 months</option><option value="24">24 months</option></select></div>' +
+            '<p class="muted" style="font-size:13px;margin:-4px 0 14px;">Up to 4.50% APY on a 12-month term. Deposit insured.</p>' +
+            '<button class="btn btn-primary btn-block" id="dep-open" type="button">Open deposit</button>' +
+          '</section>' +
+        '</div>' +
+        '<div class="app-stack">' +
+          '<section class="card"><div class="section-title"><h3>Projected interest</h3></div><div id="dep-result"></div></section>' +
+        '</div>' +
+      '</div>';
+    bindBalanceToggle();
+    SBWeb.track("product_viewed", { product: p.product, product_name: p.name });
+    var rates = { 6: 0.0425, 12: 0.045, 24: 0.0435 };
+    function show() {
+      var amt = parseFloat(document.getElementById("dep-amount").value.replace(/,/g, "")) || 0;
+      var term = parseInt(document.getElementById("dep-term").value, 10);
+      var interest = amt * rates[term] * term / 12;
+      document.getElementById("dep-result").innerHTML =
+        '<div class="acct-bal" style="color:#141A2B;">' + SB.fmt(Math.round(interest * 100) / 100) + '</div>' +
+        '<p class="muted" style="margin:8px 0 0;font-size:14px;">Interest on ' + SB.fmt(amt) + ' over ' + term + ' months at ' + (rates[term] * 100).toFixed(2) + '% a year.</p>';
+    }
+    show();
+    document.getElementById("dep-amount").addEventListener("input", show);
+    document.getElementById("dep-term").addEventListener("change", show);
+    document.getElementById("dep-open").addEventListener("click", function () {
+      var amt = parseFloat(document.getElementById("dep-amount").value.replace(/,/g, "")) || 0;
+      if (amt < 500) return toast("The minimum deposit is $500.");
+      if (amt > getBalance()) return toast("That is more than your balance.");
+      setBalance(getBalance() - amt);
+      pushTx({ title: "Term deposit opened", sub: "Online term deposit", amount: -amt, when: Date.now(), icon: "percent" });
+      SBWeb.track("product_application_started", { product: p.product, product_name: p.name, amount: amt });
+      toast("Deposit of " + SB.fmt(amt) + " opened. Demo only.");
+      renderDeposits(main);
+    });
   }
 
   // ---- Home loan calculator ----
@@ -506,7 +581,7 @@
   // ---- start ----
   drawShell();
   var main = document.getElementById("main");
-  var renderers = { home: renderHome, offers: renderOffers, transfer: renderTransfer, bills: renderBills, mortgage: renderMortgage, account: renderAccount };
+  var renderers = { home: renderHome, offers: renderOffers, transfer: renderTransfer, bills: renderBills, mortgage: renderMortgage, cards: renderCards, deposits: renderDeposits, account: renderAccount };
   (renderers[page] || renderHome)(main);
-  SBWeb.screen("Web · " + ({ home: "Home", offers: "Offers", transfer: "Transfer", bills: "Pay", mortgage: "Home loan", account: "Profile" }[page] || "Home"));
+  SBWeb.screen("Web · " + ({ home: "Home", offers: "Offers", transfer: "Transfer", bills: "Pay", mortgage: "Home loan", cards: "Cards", deposits: "Deposits", account: "Profile" }[page] || "Home"));
 })();

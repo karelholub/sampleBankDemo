@@ -28,6 +28,8 @@
     var map = {
       bills: APP + "transfer.html",
       mortgage: APP + "mortgage.html",
+      card: APP + "cards.html",
+      deposit: APP + "deposits.html",
       deposit: APP + "offers.html#deposit",
       card: APP + "offers.html#card",
       priority: APP + "offers.html#priority",
