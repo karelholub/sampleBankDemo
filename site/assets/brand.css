@@ -319,3 +319,9 @@ footer.site-footer .wrap { display: flex; justify-content: space-between; gap: 2
 .bar span { display: block; height: 100%; background: #1F4FD8; border-radius: 999px; }
 .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid rgba(0,0,0,0.06); font-size: 14px; }
 .toggle-row input { width: 18px; height: 18px; accent-color: #1F4FD8; }
+
+/* Transfer review */
+.review { margin: 0 0 16px; display: grid; gap: 10px; }
+.review div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.review dt { color: var(--muted, #707787); }
+.review dd { margin: 0; text-align: right; }

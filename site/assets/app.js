@@ -439,6 +439,49 @@
     });
   }
 
+  // Review step before money moves: shows fee, total and a reference, then sends on confirm.
+  function showTransferReview(t, main) {
+    var total = t.amt + t.fee;
+    var ref = "TRF" + String(Date.now()).slice(-8);
+    var form = document.getElementById("transfer-form");
+    var box = document.createElement("section");
+    box.className = "card";
+    box.id = "transfer-review";
+    box.innerHTML =
+      '<div class="section-title"><h3>Review transfer</h3></div>' +
+      '<dl class="review">' +
+        '<div><dt>To</dt><dd>' + esc(t.to) + '</dd></div>' +
+        '<div><dt>Bank</dt><dd>' + esc(t.bank) + '</dd></div>' +
+        '<div><dt>Amount</dt><dd>' + SB.fmt(t.amt) + '</dd></div>' +
+        '<div><dt>Fee</dt><dd>' + (t.fee ? SB.fmt(t.fee) : 'Free') + '</dd></div>' +
+        '<div><dt>Total</dt><dd><strong>' + SB.fmt(total) + '</strong></dd></div>' +
+        '<div><dt>Reference</dt><dd>' + esc(t.ref || "None") + '</dd></div>' +
+        '<div><dt>Transfer ID</dt><dd>' + ref + '</dd></div>' +
+      '</dl>' +
+      '<div class="pay-actions">' +
+        '<button class="btn btn-secondary" type="button" id="transfer-edit">Edit</button>' +
+        '<button class="btn btn-primary" type="button" id="transfer-confirm">Confirm and send</button>' +
+      '</div>';
+    form.parentNode.insertBefore(box, form.nextSibling);
+    form.hidden = true;
+
+    document.getElementById("transfer-edit").addEventListener("click", function () {
+      box.remove();
+      form.hidden = false;
+    });
+    document.getElementById("transfer-confirm").addEventListener("click", function () {
+      if (total > getBalance()) return toast("Your balance changed. Please review the amount.");
+      setBalance(getBalance() - total);
+      var list = getCustomTx();
+      list.unshift({ title: "Transfer to " + t.to, sub: (t.ref ? t.ref + " · " : "") + ref, amount: -t.amt, when: Date.now(), icon: "transfer" });
+      window.localStorage.setItem(txKey(), JSON.stringify(list.slice(0, 20)));
+      SBWeb.track("transfer_completed", { amount: t.amt, currency: "USD", transfer_type: t.own ? "Standard" : "Instant",
+        beneficiary_bank: t.bank, beneficiary_name: t.to, is_own_bank: t.own, transfer_id: ref });
+      toast("Transfer " + ref + " sent. " + SB.fmt(t.amt) + " to " + t.to + ".");
+      renderTransfer(main);
+    });
+  }
+
   function renderTransfer(main) {
     var payees = SB.PAYEES.map(function (p) {
       return '<button class="payee" type="button" data-payee="' + esc(p.name) + '" data-bank="' + esc(p.bank) + '">' +
@@ -491,14 +534,7 @@
       if (!(amt > 0)) return toast("Enter an amount above $0.");
       if (amt + fee > getBalance()) return toast("That is more than your balance, including any fee.");
 
-      setBalance(getBalance() - amt - fee);
-      var list = getCustomTx();
-      list.unshift({ title: "Transfer to " + to, sub: ref || (own ? "Sample Bank" : bank), amount: -amt, when: Date.now(), icon: "transfer" });
-      window.localStorage.setItem(txKey(), JSON.stringify(list.slice(0, 20)));
-      SBWeb.track("transfer_completed", { amount: amt, currency: "USD", transfer_type: own ? "Standard" : "Instant",
-        beneficiary_bank: bank, beneficiary_name: to, is_own_bank: own });
-      toast("Transfer sent. " + SB.fmt(amt) + " to " + to + ".");
-      renderTransfer(main);
+      showTransferReview({ to: to, amt: amt, bank: bank, own: own, fee: fee, ref: ref }, main);
     });
   }
 
