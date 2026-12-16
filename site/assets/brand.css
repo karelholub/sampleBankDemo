@@ -418,7 +418,6 @@ body:not([data-page]) :is(.maria,.maria-panel) { bottom: 24px; }
 @media (max-width: 720px) {
   .alternate .scene { object-position: 62% top; }
 }
-#personal-notes:empty { display: none; }
 .offer .tag { align-self: flex-start; }
 .app-stack > .account-card { margin-bottom: 0 !important; }
 @media (max-width: 550px) {
@@ -432,3 +431,22 @@ body:not([data-page]) :is(.maria,.maria-panel) { bottom: 24px; }
   .quick-actions { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .acct-top { gap: 6px; }
 }
+
+/* Meiro sizes the iframe height to the creative. Let the dashboard set its width. */
+#bank-message [data-mpt-web-banner-id] { width: 100% !important; max-width: 100% !important; margin-bottom: 20px; }
+#bank-message iframe { display: block; }
+body[data-page="home"]:has(#bank-message [data-mpt-web-banner-id="6a5c9fcb-b78b-47cb-ba8f-d5126c9d8f4f"], #for-you-offers:empty, section[hidden] #for-you-offers) {
+  & #main .app-stack:has(#for-you-offers) { display: none; }
+  & #main .app-grid { grid-template-columns: 1fr; }
+  @media (min-width: 901px) {
+    & #main .app-stack:first-child { grid-template-columns: 1.1fr .9fr; align-items: start; }
+    & #main .app-stack:first-child section:last-child { grid-column: 2; grid-row: 1 / 3; }
+  }
+}
+#priority-details { width: min(440px,92vw); border: none; border-radius: 22px; padding: 28px; color: var(--ink); }
+#priority-details::backdrop { background: #041d26a6; }
+#priority-details form { float: right; }
+#priority-details form button { padding: 8px 12px; font-size: 20px; }
+#priority-details h2 { margin: 14px 0; letter-spacing: -.035em; }
+#saved-estimate:not(:empty) { background: var(--brand-soft); padding: 16px; border-radius: 14px; margin: 16px 0; }
+#saved-estimate button { display: flex; margin-top: 12px; }

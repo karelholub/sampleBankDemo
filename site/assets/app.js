@@ -154,42 +154,51 @@
     });
   }
 
+  // Mortgage and Priority have their own targeted Meiro placement on Home.
+  function dashboardOffers(list) {
+    return list.filter(function (o) {
+      return o.id !== "mortgage" && o.id !== "priority";
+    }).slice(0, 2).map(offerCard).join("");
+  }
+
   function personalise(p) {
-    var PERS = "sample_bank_app_personalisation", CTX = "sample_bank_assistant_context";
-    var notes = [];
-    var rating = num(p, CTX, "last_rating");
-    if (rating > 0 && rating <= 3) {
-      notes.push('<div class="card" style="margin-bottom:16px;border:1px solid #C9D6F5;"><div class="section-title" style="margin-bottom:6px;"><h3>We are sorry about your last transfer</h3></div>' +
-        '<p class="muted" style="margin:0 0 12px;">You rated it ' + Math.round(rating) + '/5. Maria can connect you with Customer Care, with a summary ready.</p>' +
-        '<button class="btn btn-secondary" type="button" data-open-maria="1">Talk to Maria</button></div>');
-    }
-    var sim = num(p, PERS, "last_simulation_amount");
-    if (sim > 0) {
-      var inst = num(p, PERS, "last_simulation_installment");
-      notes.push('<div class="card" style="margin-bottom:16px;"><div class="section-title" style="margin-bottom:6px;"><h3>Continue your home loan</h3></div>' +
-        '<p class="muted" style="margin:0 0 12px;">You calculated ' + SB.fmt(inst) + ' a month on a ' + SB.fmt(sim) + ' loan. Your calculation is saved.</p>' +
-        '<a class="btn btn-primary" href="mortgage.html">Continue</a></div>');
-    }
-    if (notes.length) {
-      var top = document.getElementById("personal-notes");
-      if (top) top.innerHTML = notes.join("");
-    }
     var box = document.getElementById("for-you-offers");
-    if (box) {
-      box.innerHTML = rankOffers(p).slice(0, 2).map(offerCard).join("");
-      bindOffers(document.getElementById("main"));
+    var rating = num(p, "sample_bank_assistant_context", "last_rating");
+    if (rating > 0 && rating <= 3) {
+      box.closest("section").hidden = true;
+      return;
     }
-    var open = document.querySelector("[data-open-maria]");
-    if (open) open.addEventListener("click", function () { if (window.SBMaria) SBMaria.open(); });
+    box.innerHTML = dashboardOffers(rankOffers(p));
+    bindOffers(box);
+  }
+
+  function bindBannerActions() {
+    var details = document.getElementById("priority-details");
+    bindOffers(details);
+    details.querySelector("[data-offer-cta]").addEventListener("click", function () { details.close(); });
+    function openAction() {
+      var action = location.hash;
+      if (["#care", "#priority", "#benefits"].indexOf(action) < 0) return;
+      history.replaceState(null, "", location.pathname + location.search);
+      if (action === "#care") {
+        SBMaria.open("care");
+      } else {
+        document.getElementById("priority-title").textContent =
+          action === "#benefits" ? "Your Priority benefits" : "Explore Priority Banking";
+        details.showModal();
+      }
+    }
+    window.addEventListener("hashchange", openAction);
+    window.addEventListener("load", openAction);
   }
 
   function renderHome(main) {
-    var offers = SB.OFFERS.slice(0, 2).map(offerCard).join("");
+    bindBannerActions();
+    var offers = dashboardOffers(SB.OFFERS);
     var recent = allTransactions().slice(0, 4);
     main.innerHTML =
       '<div class="app-grid">' +
         '<div class="app-stack">' +
-          '<div id="personal-notes"></div>' +
           accountCard() +
           '<div class="quick-actions card" style="padding:18px 12px;">' +
             quick("transfer", "Transfer", "transfer.html") +
@@ -388,6 +397,7 @@
   function renderMortgage(main) {
     var saved = null;
     try { saved = JSON.parse(window.localStorage.getItem(simKey()) || "null"); } catch (e) { saved = null; }
+    var resume = location.hash === "#resume";
     var v = saved || { price: 350000, down: 20, years: 30 };
     function opts(list, current, suffix) {
       return list.map(function (x) { return '<option value="' + x + '"' + (x === current ? ' selected' : '') + '>' + x + suffix + '</option>'; }).join("");
@@ -396,6 +406,7 @@
       '<div class="app-grid">' +
         '<div class="app-stack">' + accountCard() +
           '<section class="card"><div class="section-title"><h3>Home loan</h3></div>' +
+            (resume ? '<div id="saved-estimate" role="status"></div>' : '') +
             (saved ? '<p class="muted" style="margin:0 0 12px;font-size:13px;">Your last calculation is pre-filled.</p>' : '') +
             '<div class="form-row"><label for="m-price">Property price (USD)</label><input id="m-price" inputmode="numeric" value="' + v.price + '"></div>' +
             '<div class="form-row"><label for="m-down">Down payment</label><select id="m-down">' + opts([10, 20, 30, 40], v.down, '%') + '</select></div>' +
@@ -412,6 +423,37 @@
         '</div>' +
       '</div>';
     bindBalanceToggle();
+
+    // Mobile simulations have a loan amount and term, but no property price or deposit.
+    // Show the exact estimate separately; never infer missing values or overwrite edits.
+    if (resume) {
+      var estimate = document.getElementById("saved-estimate");
+      estimate.textContent = "Checking your saved estimate…";
+      var loadEstimate = function () {
+        SBMaria.profile().then(function (profile) {
+          if (!estimate.isConnected) return;
+          var key = "sample_bank_app_personalisation";
+          var valid = profile && attr(profile, key, "cif") === persona.id &&
+            attr(profile, key, "last_simulation_type") === "mortgage";
+          var amount = valid && num(profile, key, "last_simulation_amount");
+          var months = valid && num(profile, key, "last_simulation_tenor_months");
+          var payment = valid && num(profile, key, "last_simulation_installment");
+          if (!(amount > 0 && months > 0 && payment > 0)) {
+            estimate.textContent = saved ? "" : "We couldn’t retrieve your estimate. Enter your figures below to recalculate.";
+            return;
+          }
+          estimate.textContent = "Saved estimate · " + SB.fmt(amount) + " over " + months +
+            " months · " + SB.fmt(payment) + " per month";
+          var apply = document.createElement("button");
+          apply.className = "btn btn-primary";
+          apply.textContent = "Continue with this estimate";
+          apply.onclick = function () { startApplication(amount); apply.disabled = true; };
+          estimate.appendChild(apply);
+        });
+      };
+      if (window.SBMaria) loadEstimate();
+      else window.addEventListener("load", loadEstimate, { once: true });
+    }
 
     function figures() {
       var price = parseFloat(document.getElementById("m-price").value.replace(/,/g, "")) || 0;
@@ -438,14 +480,18 @@
       SBWeb.track("loan_simulation_completed", { loan_type: "mortgage", amount: f.amount, property_price: f.price,
         down_payment_pct: f.down, tenor_months: f.months, monthly_installment: f.installment, interest_rate: 4.25 });
       toast("Calculation saved. You can continue your application.");
+      history.replaceState(null, "", location.pathname + location.search);
       renderMortgage(main);
     });
 
+    function startApplication(amount) {
+      SBWeb.track("product_application_started", { product: "mortgage", product_name: "Home Loan", amount: amount });
+      toast("Application started. Demo only, nothing is submitted.");
+    }
     var cont = document.getElementById("m-continue");
     if (cont) cont.addEventListener("click", function () {
       var s = JSON.parse(window.localStorage.getItem(simKey()) || "{}");
-      SBWeb.track("product_application_started", { product: "mortgage", product_name: "Home Loan", amount: s.amount });
-      toast("Application started. Demo only, nothing is submitted.");
+      startApplication(s.amount);
     });
   }
 

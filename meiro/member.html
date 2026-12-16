@@ -1,0 +1,25 @@
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:white;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+article{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;background:linear-gradient(110deg,#082830,#00675e);padding:30px 38px}
+aside{position:absolute;inset:0 0 0 50%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 40%)}
+aside>*{width:100%;height:100%;object-fit:cover;object-position:55% 22%}
+header{color:#f9dd99;font-weight:650;letter-spacing:.15em;font-size:11px;text-transform:uppercase}
+h2{margin:9px 0;font-size:clamp(26px,3.4vw,36px);line-height:1.08;letter-spacing:-.035em;font-weight:600}
+p{color:#e1f3f0;max-width:48%;margin:0 0 19px}
+a{display:inline-flex;align-items:center;gap:18px;border-radius:50px;padding:12px 19px;background:#f9dd99;color:#092830;text-decoration:none;font-size:15px;font-weight:600}
+a:hover{background:white}
+a:focus-visible{outline:2px solid white;outline-offset:4px}
+@media(max-width:680px){
+ article{padding:22px;padding-top:145px;background:#07343b}
+ aside{inset:0 0 auto;height:155px;mask-image:linear-gradient(black 63%,transparent);display:block}
+ p{max-width:none;font-size:15px}
+}
+</style>
+<article data-bank-message="member">
+<aside><img src="https://samplebankdemo.netlify.app/assets/img/priority.webp" alt=""></aside>
+<header>Priority banking</header>
+<h2>Your Priority benefits.</h2>
+<p>Enjoy free transfers and personal support from your dedicated relationship manager.</p>
+<a href="/app/home.html#benefits" target="_top">See my benefits<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+</article>

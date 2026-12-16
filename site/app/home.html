@@ -10,7 +10,18 @@
 </head>
 <body data-page="home">
 <div id="top"></div>
-<main class="app-main" id="main" aria-label="Home"></main>
+<main class="app-main" aria-label="Home">
+  <div id="bank-message" aria-live="polite"></div>
+  <div id="main"></div>
+</main>
+<dialog id="priority-details" aria-labelledby="priority-title">
+  <form method="dialog"><button aria-label="Close" class="btn btn-secondary">×</button></form>
+  <p class="eyebrow">Priority banking</p>
+  <h2 id="priority-title"></h2>
+  <p>Send transfers without fees and work with a dedicated relationship manager on your banking plans.</p>
+  <p class="muted">Request a call to discuss your benefits. This demo saves the request in your profile.</p>
+  <button type="button" class="btn btn-primary" data-offer-cta="priority">Request a callback</button>
+</dialog>
 
 <script src="../assets/data.js"></script>
 <script src="../assets/meiro.js"></script>

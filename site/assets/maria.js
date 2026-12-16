@@ -502,18 +502,18 @@
     respond(intentFor(t), t);
   }
 
-  function open() {
+  function open(entry) {
     state.open = true;
     panel.hidden = false;
-    SBWeb.track("assistant_opened", { entry: "web_button", page: document.body.getAttribute("data-page") || location.pathname });
-    if (state.started) { input.focus(); return; }
+    SBWeb.track("assistant_opened", { entry: entry === "care" ? "service_banner" : "web_button", page: document.body.getAttribute("data-page") || location.pathname });
+    if (state.started) { if (entry === "care" && !state.busy) respond("handoff", null); input.focus(); return; }
     state.started = true;
     state.busy = true; render();
     loadProfile().then(function (profile) {
       state.profile = profile;
       state.profileState = profile ? "loaded" : (SBWeb.currentPersona() ? "unavailable" : "anonymous");
       state.busy = false;
-      var r = engine(ctxObject()).reply("greeting");
+      var r = engine(ctxObject()).reply(entry === "care" ? "handoff" : "greeting");
       addMessage({ id: uid(), from: "maria", text: r.text, card: r.card, sources: r.sources, chips: r.chips });
       state.chips = r.chips;
       render();
