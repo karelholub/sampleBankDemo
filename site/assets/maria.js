@@ -27,7 +27,7 @@
     if (!persona) return ROOT + "login.html";
     var map = {
       bills: APP + "transfer.html",
-      mortgage: APP + "offers.html#mortgage",
+      mortgage: APP + "mortgage.html",
       deposit: APP + "offers.html#deposit",
       card: APP + "offers.html#card",
       priority: APP + "offers.html#priority",

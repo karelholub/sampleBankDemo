@@ -91,3 +91,12 @@ SB.MERCHANTS = [
   { name: "City Deli", place: "Station Road" },
   { name: "Book Nook", place: "Old Town" }
 ];
+
+/* Product names for product_viewed and product_application_started (the same values as the mobile app). */
+SB.PRODUCT_MAP = {
+  card: { product: "credit_card", name: "Sample Bank Platinum" },
+  mortgage: { product: "mortgage", name: "Home Loan" },
+  deposit: { product: "term_deposit", name: "Online Term Deposit" },
+  priority: { product: "priority_banking", name: "Priority Banking" },
+  qr: { product: "qr_pay", name: "QR Pay" }
+};

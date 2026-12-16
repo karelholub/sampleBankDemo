@@ -138,7 +138,7 @@
             quick("transfer", "Transfer", "transfer.html") +
             quick("bills", "Pay bills", "bills.html") +
             quick("card", "Cards", "offers.html#card") +
-            quick("home", "Mortgage", "offers.html#mortgage") +
+            quick("home", "Mortgage", "mortgage.html") +
           '</div>' +
           '<section class="card">' +
             '<div class="section-title"><h3>Recent activity</h3></div>' +
@@ -177,9 +177,32 @@
         var id = btn.getAttribute("data-offer-cta");
         var o = SB.OFFERS.filter(function (x) { return x.id === id; })[0];
         SBWeb.track("offer_clicked", { offer_id: id, offer_tag: o.tag, page: page });
+        if (id === "mortgage") { location.href = "mortgage.html"; return; }
+        var p = SB.PRODUCT_MAP[id];
+        if (p && id !== "priority") {
+          SBWeb.track("product_application_started", { product: p.product, product_name: p.name });
+          toast("Application started for " + p.name + ". Demo only.");
+          return;
+        }
         toast("Thanks. " + o.tag + " is a demo offer, so nothing else happens here.");
       });
     });
+  }
+
+  // product_viewed once per offer, when it is at least 60% on screen
+  function watchProducts() {
+    if (!("IntersectionObserver" in window)) return;
+    var seen = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var p = SB.PRODUCT_MAP[e.target.id];
+        if (e.isIntersecting && p && !seen[e.target.id]) {
+          seen[e.target.id] = true;
+          SBWeb.track("product_viewed", { product: p.product, product_name: p.name });
+        }
+      });
+    }, { threshold: 0.6 });
+    document.querySelectorAll("#main section.card[id]").forEach(function (s) { io.observe(s); });
   }
 
   function renderOffers(main) {
@@ -189,10 +212,78 @@
         return '<section class="card" id="' + o.id + '" style="display:flex;flex-direction:column;gap:10px;">' + offerCard(o).replace('class="offer"', 'class="offer" style="border:0;padding:0;"') + '</section>';
       }).join("") + '</div>';
     bindOffers(main);
+    watchProducts();
     if (location.hash) {
       var target = document.getElementById(location.hash.slice(1));
       if (target) target.scrollIntoView({ block: "center" });
     }
+  }
+
+  // ---- Home loan calculator ----
+  function simKey() { return "sb_web_sim_" + persona.id; }
+
+  function renderMortgage(main) {
+    var saved = null;
+    try { saved = JSON.parse(window.localStorage.getItem(simKey()) || "null"); } catch (e) { saved = null; }
+    var v = saved || { price: 350000, down: 20, years: 30 };
+    function opts(list, current, suffix) {
+      return list.map(function (x) { return '<option value="' + x + '"' + (x === current ? ' selected' : '') + '>' + x + suffix + '</option>'; }).join("");
+    }
+    main.innerHTML =
+      '<div class="app-grid">' +
+        '<div class="app-stack">' + accountCard() +
+          '<section class="card"><div class="section-title"><h3>Home loan</h3></div>' +
+            (saved ? '<p class="muted" style="margin:0 0 12px;font-size:13px;">Your last calculation is pre-filled.</p>' : '') +
+            '<div class="form-row"><label for="m-price">Property price (USD)</label><input id="m-price" inputmode="numeric" value="' + v.price + '"></div>' +
+            '<div class="form-row"><label for="m-down">Down payment</label><select id="m-down">' + opts([10, 20, 30, 40], v.down, '%') + '</select></div>' +
+            '<div class="form-row"><label for="m-years">Term</label><select id="m-years">' + opts([15, 20, 25, 30], v.years, ' years') + '</select></div>' +
+            '<p class="muted" style="font-size:13px;margin:-4px 0 16px;">4.25% fixed for the first 3 years. No origination fee on loans above $300,000.</p>' +
+            '<button class="btn btn-primary btn-block" id="m-save" type="button">Save calculation</button>' +
+          '</section>' +
+        '</div>' +
+        '<div class="app-stack">' +
+          '<section class="card"><div class="section-title"><h3>Your monthly payment</h3></div>' +
+            '<div id="m-result"></div>' +
+            '<button class="btn btn-secondary btn-block" id="m-continue" type="button" style="margin-top:14px;"' + (saved ? '' : ' disabled') + '>Continue application</button>' +
+          '</section>' +
+        '</div>' +
+      '</div>';
+    bindBalanceToggle();
+
+    function figures() {
+      var price = parseFloat(document.getElementById("m-price").value.replace(/,/g, "")) || 0;
+      var down = parseFloat(document.getElementById("m-down").value);
+      var years = parseInt(document.getElementById("m-years").value, 10);
+      var amount = price * (1 - down / 100);
+      var r = 0.0425 / 12, n = years * 12;
+      var installment = amount > 0 ? amount * r / (1 - Math.pow(1 + r, -n)) : 0;
+      return { price: price, down: down, years: years, amount: Math.round(amount), months: n, installment: Math.round(installment) };
+    }
+    function show() {
+      var f = figures();
+      document.getElementById("m-result").innerHTML =
+        '<div class="acct-bal" style="color:var(--ink,#141A2B);">' + SB.fmt(f.installment) + ' <span style="font-size:15px;font-weight:600;color:#707787;">/ month</span></div>' +
+        '<p class="muted" style="margin:10px 0 0;font-size:14px;">Loan of ' + SB.fmt(f.amount) + ' over ' + f.years + ' years at 4.25% fixed for 3 years.</p>';
+    }
+    show();
+    ["m-price", "m-down", "m-years"].forEach(function (id) { document.getElementById(id).addEventListener("input", show); document.getElementById(id).addEventListener("change", show); });
+
+    document.getElementById("m-save").addEventListener("click", function () {
+      var f = figures();
+      if (!(f.price > 0)) return toast("Enter a property price.");
+      window.localStorage.setItem(simKey(), JSON.stringify({ price: f.price, down: f.down, years: f.years, installment: f.installment, amount: f.amount }));
+      SBWeb.track("loan_simulation_completed", { loan_type: "mortgage", amount: f.amount, property_price: f.price,
+        down_payment_pct: f.down, tenor_months: f.months, monthly_installment: f.installment, interest_rate: 4.25 });
+      toast("Calculation saved. You can continue your application.");
+      renderMortgage(main);
+    });
+
+    var cont = document.getElementById("m-continue");
+    if (cont) cont.addEventListener("click", function () {
+      var s = JSON.parse(window.localStorage.getItem(simKey()) || "{}");
+      SBWeb.track("product_application_started", { product: "mortgage", product_name: "Home Loan", amount: s.amount });
+      toast("Application started. Demo only, nothing is submitted.");
+    });
   }
 
   function renderTransfer(main) {
@@ -354,7 +445,7 @@
   // ---- start ----
   drawShell();
   var main = document.getElementById("main");
-  var renderers = { home: renderHome, offers: renderOffers, transfer: renderTransfer, bills: renderBills, account: renderAccount };
+  var renderers = { home: renderHome, offers: renderOffers, transfer: renderTransfer, bills: renderBills, mortgage: renderMortgage, account: renderAccount };
   (renderers[page] || renderHome)(main);
-  SBWeb.screen("Web · " + ({ home: "Home", offers: "Offers", transfer: "Transfer", bills: "Pay", account: "Profile" }[page] || "Home"));
+  SBWeb.screen("Web · " + ({ home: "Home", offers: "Offers", transfer: "Transfer", bills: "Pay", mortgage: "Home loan", account: "Profile" }[page] || "Home"));
 })();
