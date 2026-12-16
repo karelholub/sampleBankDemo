@@ -6,13 +6,18 @@
   <title>Home · Sample Bank</title>
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="../assets/brand.css">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="../assets/jakarta.ttf">
+  <link rel="stylesheet" href="../assets/editorial.css">
   <link rel="icon" href="../assets/img/logo.svg">
 </head>
 <body data-page="home">
 <div id="top"></div>
-<main class="app-main" aria-label="Home">
-  <div id="bank-message" aria-live="polite"></div>
-  <div id="main"></div>
+<main aria-label="Home">
+  <section id="spotlight" aria-label="Personal highlights" aria-roledescription="carousel">
+    <div id="bank-message"></div>
+    <div id="local-story" aria-live="polite"></div>
+  </section>
+  <div id="main" class="app-main"></div>
 </main>
 <dialog id="priority-details" aria-labelledby="priority-title">
   <form method="dialog"><button aria-label="Close" class="btn btn-secondary">×</button></form>
@@ -25,6 +30,7 @@
 
 <script src="../assets/data.js"></script>
 <script src="../assets/meiro.js"></script>
+<script src="../assets/editorial.js"></script>
 <script src="../assets/app.js"></script>
 <script src="../assets/maria.js"></script>
 </body>

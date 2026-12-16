@@ -530,7 +530,15 @@
     btn.setAttribute("aria-haspopup", "dialog");
     btn.innerHTML = '<span class="maria-dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg></span>Ask Maria';
     btn.addEventListener("click", function () { state.open ? close() : open(); });
-    document.body.appendChild(btn);
+    var homeTabs = document.querySelector('body[data-page="home"] .tabbar-inner');
+    if (homeTabs) {
+      btn.className = "tab maria-tab";
+      btn.innerHTML = SB.ICON.sparkle + "Maria";
+      btn.setAttribute("aria-label", "Ask Maria");
+      homeTabs.appendChild(btn);
+    } else {
+      document.body.appendChild(btn);
+    }
 
     panel = document.createElement("section");
     panel.className = "maria-panel";

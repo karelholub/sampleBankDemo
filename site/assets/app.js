@@ -111,6 +111,7 @@
     btn.addEventListener("click", function () {
       window.localStorage.setItem(hideKey(), hidden() ? "0" : "1");
       document.getElementById("balance").textContent = hidden() ? "••••••" : SB.fmt(getBalance());
+      if (page === "home") return;
       btn.textContent = (hidden() ? "Show" : "Hide") + " balance";
     });
   }
@@ -154,24 +155,6 @@
     });
   }
 
-  // Mortgage and Priority have their own targeted Meiro placement on Home.
-  function dashboardOffers(list) {
-    return list.filter(function (o) {
-      return o.id !== "mortgage" && o.id !== "priority";
-    }).slice(0, 2).map(offerCard).join("");
-  }
-
-  function personalise(p) {
-    var box = document.getElementById("for-you-offers");
-    var rating = num(p, "sample_bank_assistant_context", "last_rating");
-    if (rating > 0 && rating <= 3) {
-      box.closest("section").hidden = true;
-      return;
-    }
-    box.innerHTML = dashboardOffers(rankOffers(p));
-    bindOffers(box);
-  }
-
   function bindBannerActions() {
     var details = document.getElementById("priority-details");
     bindOffers(details);
@@ -194,36 +177,25 @@
 
   function renderHome(main) {
     bindBannerActions();
-    var offers = dashboardOffers(SB.OFFERS);
-    var recent = allTransactions().slice(0, 4);
     main.innerHTML =
-      '<div class="app-grid">' +
-        '<div class="app-stack">' +
-          accountCard() +
-          '<div class="quick-actions card" style="padding:18px 12px;">' +
-            quick("transfer", "Transfer", "transfer.html") +
-            quick("bills", "Pay bills", "bills.html") +
-            quick("card", "Cards", "cards.html") +
-            quick("home", "Mortgage", "mortgage.html") +
-          '</div>' +
-          '<section class="card">' +
-            '<div class="section-title"><h3>Recent activity</h3></div>' +
-            txRows(recent) +
-          '</section>' +
+      '<section class="summary-row" aria-label="Account overview">' +
+        '<div><div class="summary-name">Standard Savings · ' + esc(persona.account) + '</div>' +
+        '<div class="summary-amount"><strong id="balance">' + (hidden() ? '••••••' : SB.fmt(getBalance())) + '</strong>' +
+        '<button id="toggle-balance" type="button" aria-label="Show or hide balance">' + ICON.eye + '</button></div></div>' +
+        '<div class="quick-actions">' +
+          quick("transfer", "Transfer", "transfer.html") +
+          quick("bills", "Pay bills", "bills.html") +
+          quick("card", "Cards", "cards.html") +
+          quick("home", "Mortgage", "mortgage.html") +
         '</div>' +
-        '<div class="app-stack">' +
-          '<section class="card"><div class="section-title"><h3>For you</h3><a href="offers.html">See all</a></div><div id="for-you-offers">' + offers + '</div></section>' +
-        '</div>' +
-      '</div>';
+      '</section>' +
+      '<section id="picks" aria-labelledby="picks-title">' +
+        '<div class="picks-head"><h2 id="picks-title">Picked for you, ' + esc(persona.first) + '</h2>' +
+        '<a href="offers.html">See all offers →</a></div><div id="for-you-offers"></div>' +
+      '</section>' +
+      '<section class="recent"><h2>Recent activity</h2>' + txRows(allTransactions().slice(0, 4)) + '</section>';
     bindBalanceToggle();
-    bindOffers(main);
-    // maria.js loads after this script, so ask for the profile once every script has loaded.
-    window.addEventListener("load", function () {
-      if (window.SBMaria && SBMaria.profile) SBMaria.profile().then(function (p) { if (p) personalise(p); });
-    });
-    main.querySelectorAll(".quick[data-toast]").forEach(function (q) {
-      q.addEventListener("click", function (e) { e.preventDefault(); toast(q.getAttribute("data-toast")); });
-    });
+    SB.editorialHome({ persona: persona, greeting: greeting(), balance: getBalance(), hidden: hidden, attr: attr });
   }
 
   function quick(icon, label, href) {
@@ -367,7 +339,7 @@
       '</div>';
     bindBalanceToggle();
     SBWeb.track("product_viewed", { product: p.product, product_name: p.name });
-    var rates = { 6: 0.0425, 12: 0.045, 24: 0.0435 };
+    var rates = { 6: 0.0425, 12: SB.DEPOSIT_APY / 100, 24: 0.0435 };
     function show() {
       var amt = parseFloat(document.getElementById("dep-amount").value.replace(/,/g, "")) || 0;
       var term = parseInt(document.getElementById("dep-term").value, 10);
@@ -556,7 +528,7 @@
               '<div class="form-row"><label for="amount">Amount (USD)</label><input id="amount" inputmode="decimal" required placeholder="0.00"></div>' +
               '<div class="form-row"><label for="bank">Bank</label><select id="bank">' + SB.BANKS.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join("") + '</select></div>' +
               '<div class="form-row"><label for="ref">Reference (optional)</label><input id="ref" maxlength="60" placeholder="Invoice 4021"></div>' +
-              '<p class="muted" style="font-size:13px;margin:-4px 0 16px;">Sample Bank to Sample Bank is free. Instant transfers to other banks cost $1.</p>' +
+              '<p class="muted" style="font-size:13px;margin:-4px 0 16px;">' + (persona.segment === "Gold" ? "Transfers are free with your Priority benefits." : "Sample Bank to Sample Bank is free. Instant transfers to other banks cost $1.") + '</p>' +
               '<button class="btn btn-primary btn-block" type="submit">Send</button>' +
             '</form>' +
           '</section>' +
@@ -585,7 +557,7 @@
       var amt = parseFloat(document.getElementById("amount").value.replace(/,/g, ""));
       var bank = document.getElementById("bank").value;
       var own = bank === "Sample Bank";
-      var fee = own ? 0 : 1;
+      var fee = own || persona.segment === "Gold" ? 0 : 1;
       if (!to) return toast("Add a recipient name.");
       if (!(amt > 0)) return toast("Enter an amount above $0.");
       if (amt + fee > getBalance()) return toast("That is more than your balance, including any fee.");
@@ -630,7 +602,7 @@
           '<section class="card"><div class="section-title"><h3>Bills</h3></div>' + billRows + '</section>' +
         '</div>' +
         '<div class="app-stack">' +
-          '<section class="card"><div class="section-title"><h3>Pay with QR</h3></div>' +
+          '<section class="card" id="stores"><div class="section-title"><h3>Pay with QR</h3></div>' +
             '<p class="muted" style="margin:0 0 8px;font-size:13px;">Pick a store to simulate a scan. QR Pay gives 20% cashback at selected stores.</p>' + merchantRows + '</section>' +
           '<section class="card"><div class="section-title"><h3>Recent activity</h3></div>' + txRows(allTransactions().slice(0, 4)) + '</section>' +
         '</div>' +

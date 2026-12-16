@@ -5,10 +5,18 @@ SB.PERSONAS = [
   { id: "CUST-1001203", first: "Alex", full: "Alex Morgan", email: "alex.morgan@samplebank-demo.com", phone: "+447700900203",
     segment: "Gold", story: "Business owner, large transfers", account: "4410 2231 8890", balance: 148750, initials: "AM" },
   { id: "CUST-1001455", first: "Sarah", full: "Sarah Chen", email: "sarah.chen@samplebank-demo.com", phone: "+447700900455",
-    segment: "Standard", story: "Looking at a mortgage and a credit card", account: "4410 2232 1145", balance: 12420.50, initials: "SC" },
+    segment: "Standard", interest: "mortgage", story: "Looking at a mortgage and a credit card", account: "4410 2232 1145", balance: 12420.50, initials: "SC" },
   { id: "CUST-1001690", first: "Ben", full: "Ben Carter", email: "ben.carter@samplebank-demo.com", phone: "+447700900690",
     segment: "Standard", story: "Pays every day with QR and wallets", account: "4410 2233 6690", balance: 2215.30, initials: "BC" }
 ];
+
+// Offline equivalents of Meiro's Sample Bank · Demo preferences.
+SB.DEMO_PREFERENCES = {
+  "CUST-1001203": { cafe_visits_30d: 6, card_payments_30d: 14, savings_apy_pct: 0.5 },
+  "CUST-1001455": { cafe_visits_30d: 3, card_payments_30d: 19, savings_apy_pct: 0.75 },
+  "CUST-1001690": { cafe_visits_30d: 11, card_payments_30d: 8, savings_apy_pct: 0.5 }
+};
+SB.DEPOSIT_APY = 4.5;
 
 /* Seed transactions, in hours before "now" (same as the mobile app). */
 SB.SEED_TX = {
