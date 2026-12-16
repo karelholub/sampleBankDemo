@@ -1,0 +1,27 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 520' preserveAspectRatio='xMidYMid slice'>
+<defs><linearGradient id='c' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#DDE8FF'/><stop offset='1' stop-color='#F5F7FB'/></linearGradient></defs><rect width='800' height='520' fill='url(#c)'/>
+<rect y='440' width='800' height='80' fill='#C9D5F5'/><rect y='440' width='800' height='4' fill='#A9B9E6'/>
+<g transform='translate(70 130)'><rect width='470' height='310' rx='6' fill='#FFF6E6'/>
+<g><rect x='20' y='0' width='58' height='60' fill='#1F4FD8'/><rect x='78' y='0' width='58' height='60' fill='#FFFFFF'/><rect x='136' y='0' width='58' height='60' fill='#1F4FD8'/><rect x='194' y='0' width='58' height='60' fill='#FFFFFF'/><rect x='252' y='0' width='58' height='60' fill='#1F4FD8'/><rect x='310' y='0' width='58' height='60' fill='#FFFFFF'/><rect x='368' y='0' width='58' height='60' fill='#1F4FD8'/><rect x='426' y='0' width='58' height='60' fill='#FFFFFF'/></g>
+<path d='M0 60h464v14c-14 14-30 14-44 0-14 14-30 14-44 0-14 14-30 14-44 0-14 14-30 14-44 0-14 14-30 14-44 0-14 14-30 14-44 0-14 14-30 14-44 0-14 14-30 14-44 0z' fill='#12307F' opacity='.9' transform='translate(6 0)'/>
+<rect x='30' y='110' width='250' height='170' rx='8' fill='#BFD9FF'/><rect x='30' y='110' width='250' height='170' rx='8' fill='none' stroke='#12307F' stroke-width='6'/>
+<rect x='46' y='224' width='220' height='10' rx='5' fill='#fff' opacity='.7'/><g><rect x='58' y='190' width='36' height='34' rx='5' fill='#C99A3E'/><rect x='108' y='176' width='36' height='48' rx='5' fill='#E36B8B'/><rect x='158' y='196' width='36' height='28' rx='5' fill='#129968'/><rect x='208' y='184' width='36' height='40' rx='5' fill='#F5B83D'/></g>
+<rect x='310' y='110' width='130' height='200' rx='8' fill='#1F4FD8'/><rect x='324' y='126' width='102' height='140' rx='6' fill='#BFD9FF'/><circle cx='418' cy='222' r='5' fill='#12307F'/>
+<text x='235' y='42' font-size='30' font-weight='800' fill='#12307F' text-anchor='middle' font-family='Arial' opacity='0'>.</text></g>
+<g transform='translate(580 190)'><rect width='170' height='230' rx='18' fill='#fff' stroke='#C9D5F5' stroke-width='3'/><rect x='14' y='16' width='142' height='104' rx='10' fill='#E8EEFC'/><rect x='34' y='30' width='72' height='72' rx='6' fill='#fff'/>
+<path fill='#141A2B' d='M40 36h8v8h-8zM56 36h8v8h-8zM72 36h8v8h-8zM88 36h8v8h-8zM40 52h8v8h-8zM64 52h8v8h-8zM88 52h8v8h-8zM48 68h8v8h-8zM72 68h8v8h-8zM40 84h8v8h-8zM56 84h8v8h-8zM88 84h8v8h-8z'/><circle cx='128' cy='56' r='16' fill='#129968'/><path d='M120 56l6 6 10-12' stroke='#fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/>
+<rect x='14' y='134' width='142' height='12' rx='6' fill='#12307F'/><rect x='14' y='156' width='100' height='8' rx='4' fill='#C9D5F5'/><rect x='14' y='176' width='142' height='36' rx='12' fill='#1F4FD8'/><text x='85' y='200' font-size='14' font-weight='800' fill='#fff' text-anchor='middle' font-family='Arial'>$ 84.50 PAID</text></g>
+<g transform='translate(300 470) scale(1.6)'>
+<rect x='-16' y='-62' width='13' height='62' rx='6' fill='#141A2B'/><rect x='3' y='-62' width='13' height='62' rx='6' fill='#141A2B'/>
+<rect x='-22' y='-122' width='44' height='66' rx='18' fill='#12307F'/>
+<rect x='-32' y='-118' width='13' height='54' rx='6.5' fill='#12307F'/><rect x='19' y='-118' width='13' height='54' rx='6.5' fill='#12307F'/>
+<circle cx='0' cy='-142' r='19' fill='#C98F63'/>
+<path d='M-20 -146a20 20 0 0 1 40 0c-8-9-30-9-40 0z' fill='#1A1410'/><rect x='-28' y='-92' width='56' height='60' rx='8' fill='#F5F7FB' opacity='.95'/><rect x='-18' y='-76' width='36' height='6' rx='3' fill='#C9D5F5'/></g>
+<g transform='translate(130 470) scale(1.5)'>
+<rect x='-16' y='-62' width='13' height='62' rx='6' fill='#3A4A7A'/><rect x='3' y='-62' width='13' height='62' rx='6' fill='#3A4A7A'/>
+<rect x='-22' y='-122' width='44' height='66' rx='18' fill='#129968'/>
+<rect x='-32' y='-118' width='13' height='54' rx='6.5' fill='#129968'/><rect x='19' y='-118' width='13' height='54' rx='6.5' fill='#129968'/>
+<circle cx='0' cy='-142' r='19' fill='#F0C9A6'/>
+<path d='M-20 -146a20 20 0 0 1 40 0c-8-9-30-9-40 0z' fill='#6B3E22'/><path d='M-20 -146c-6 20-4 42 4 54M20 -146c6 20 4 42-4 54' stroke='#6B3E22' stroke-width='10' fill='none' stroke-linecap='round'/></g>
+<g transform='translate(300 40)'><rect width='200' height='84' rx='14' fill='#fff' opacity='.97'/><rect x='16' y='14' width='80' height='8' rx='4' fill='#C9D5F5'/><rect x='16' y='30' width='70' height='14' rx='4' fill='#12307F'/><path d='M104 66l26-22 20 14 38-34' fill='none' stroke='#129968' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/></g>
+</svg>
